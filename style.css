@@ -46,6 +46,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .items li:last-child{border:0}
 .items li.now{font-weight:700;color:var(--sky)}
 
+/* みんなの服装 */
+.posts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.post{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;font-size:13px;display:flex;flex-direction:column}
+.post p{margin:4px 0 0}
+.post-items{color:var(--sub)}
+.post-note{flex:1}
+.like{align-self:flex-start;margin-top:6px;border:1px solid var(--line);background:none;border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;color:var(--sub);cursor:pointer}
+.like[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
+.note,.empty{font-size:13px;color:var(--sub);margin:8px 0 0}
+
 /* 画像を重ねる仕組み:同じ大きさの画像を同じ位置にぴったり重ねる */
 .layers{position:relative;aspect-ratio:160/212;width:100%;border-radius:14px;background:var(--soft)}
 .layers img{position:absolute;inset:0;width:100%;height:100%}

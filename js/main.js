@@ -5,6 +5,7 @@ import { renderHero } from './hero.js';
 import { renderImage } from './images.js';
 import { renderAvatar } from './avatar.js';
 import { getCloset } from './closet.js';
+import { getPosts, toggleLike, renderPosts } from './community.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -30,18 +31,28 @@ function render() {
   const { coords, outers } = getCloset();
   const outer = outers.find((o) => o.min <= day.lo && day.lo <= o.max) || null;
   renderAvatar($('avatar'), coords[0], outer, slots, S.time);
+
+  if (now) getPosts(AREA.name, now.avg).then((posts) => renderPosts($('posts'), posts));
 }
 
-// 朝昼夜タブを押したとき
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-time]');
-  if (!b) return;
-  S.time = Number(b.dataset.time);
-  render();
+document.addEventListener('click', async (e) => {
+  // 朝昼夜タブを押したとき
+  const t = e.target.closest('[data-time]');
+  if (t) {
+    S.time = Number(t.dataset.time);
+    render();
+  }
+  // いいねを押したとき
+  const l = e.target.closest('[data-like]');
+  if (l) {
+    await toggleLike(l.dataset.like);
+    render();
+  }
 });
 
 async function start() {
   $('place').textContent = AREA.name;
+  $('postArea').textContent = `(${AREA.name})`;
   const d = new Date();
   $('today').textContent = `${d.getMonth() + 1}/${d.getDate()}(${'日月火水木金土'[d.getDay()]})`;
   // 今の時刻に近い時間帯を最初に選んでおく

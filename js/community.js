@@ -1,0 +1,42 @@
+// 主要機能②:同じ地域のみんなの服装(いいね数順)
+// ※仮版はサンプルデータ。本物にするときは getPosts と toggleLike の中身だけを
+//   サーバー(例:Cloudflare D1)とのやりとりに差し替える。画面側は変えなくてよい。
+import { load, save } from './storage.js';
+import { lookNames } from './images.js';
+import { layersHTML } from './parts.js';
+
+const SAMPLE_POSTS = [
+  { id: 'p1', area: '札幌', who: '大学2年', temp: 2, likes: 124, look: { top: 'knit', bottom: 'pants', outer: 'coat', acc: ['muffler'] }, note: 'コートの下は薄手で、室内で暑くならないように' },
+  { id: 'p2', area: '札幌', who: '大学3年', temp: 6, likes: 98, look: { top: 'knit', bottom: 'skirt', outer: 'coat' }, note: 'タイツを厚めにすればスカートもいける' },
+  { id: 'p3', area: '札幌', who: '大学1年', temp: 12, likes: 76, look: { top: 'blouse', bottom: 'wide', outer: 'jacket' }, note: '昼は脱いで手に持てる薄さに' },
+  { id: 'p4', area: '札幌', who: '大学4年', temp: -1, likes: 61, look: { top: 'knit', bottom: 'wide', outer: 'coat', acc: ['muffler'] }, note: 'ワイドパンツは足元が冷えにくい' },
+  { id: 'p5', area: '札幌', who: '大学2年', temp: 18, likes: 55, look: { top: 'blouse', bottom: 'skirt', outer: 'cardigan' }, note: '朝晩だけカーディガン' },
+  { id: 'p6', area: '札幌', who: '大学3年', temp: 24, likes: 40, look: { top: 'tee', bottom: 'wide' }, note: '日差しが強い日は帽子も' },
+];
+
+// 自分がいいねした投稿(ブラウザに保存)
+let liked = load('liked', {});
+
+// area の投稿のうち、temp に近い(±range℃)気温の日のものを、いいね数の多い順に返す
+export async function getPosts(area, temp, range = 6) {
+  return SAMPLE_POSTS
+    .filter((p) => p.area === area && Math.abs(p.temp - temp) <= range)
+    .map((p) => ({ ...p, likes: p.likes + (liked[p.id] ? 1 : 0), liked: !!liked[p.id] }))
+    .sort((a, b) => b.likes - a.likes);
+}
+
+export async function toggleLike(id) {
+  liked = { ...liked, [id]: !liked[id] };
+  save('liked', liked);
+}
+
+export function renderPosts(el, posts) {
+  el.innerHTML = posts.length
+    ? posts.map((p) => `<article class="post">${layersHTML(p.look, `${p.temp}℃の日の${p.who}さんの服装`)}` +
+        `<p class="post-meta"><b>${p.temp}℃の日</b> ${p.who}</p>` +
+        `<p class="post-items">${lookNames(p.look).join('・')}</p>` +
+        `<p class="post-note">${p.note}</p>` +
+        `<button type="button" class="like" data-like="${p.id}" aria-pressed="${p.liked}" aria-label="いいね ${p.likes}件">` +
+        `${p.liked ? '♥' : '♡'} ${p.likes}</button></article>`).join('')
+    : '<p class="empty">近い気温の日の投稿はまだありません。</p>';
+}
