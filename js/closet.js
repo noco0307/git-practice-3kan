@@ -2,6 +2,7 @@
 // コーデ = トップス+ボトムスの組み合わせ。min〜max は「これ1枚でちょうどいい気温」。
 // 羽織り = カーディガンやコートなど。min〜max は「これを羽織ってちょうどいい気温」。
 import { load, save } from './storage.js';
+import { PARTS } from './parts.js';
 
 const SAMPLE = {
   coords: [
@@ -26,6 +27,84 @@ export function saveCloset(next) {
   save('closet', closet);
 }
 
-export function resetCloset() {
-  saveCloset(structuredClone(SAMPLE));
+// ───── ここから登録画面 ─────
+
+const options = (group, selected) =>
+  Object.entries(PARTS[group]).map(([k, p]) => `<option value="${k}"${k === selected ? ' selected' : ''}>${p.label}</option>`).join('');
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+const rangeInputs = (item) =>
+  `<label class="num"><input type="number" name="min" value="${item.min}" min="-30" max="40" aria-label="${esc(item.name)}の下限">℃</label>〜` +
+  `<label class="num"><input type="number" name="max" value="${item.max}" min="-30" max="40" aria-label="${esc(item.name)}の上限">℃</label>`;
+
+function row(kind, item) {
+  const extra = kind === 'coords'
+    ? `<label class="chk"><input type="checkbox" name="rainOk"${item.rainOk ? ' checked' : ''}>雨OK</label>`
+    : '';
+  return `<li class="row" data-kind="${kind}" data-id="${item.id}"><b>${esc(item.name)}</b>` +
+    `<span class="row-ctl">${rangeInputs(item)}${extra}` +
+    `<button type="button" class="del" data-del aria-label="${esc(item.name)}を削除">削除</button></span></li>`;
+}
+
+// el にコーデと羽織りの登録画面を作る。変更があるたびに onChange() を呼ぶ
+export function renderClosetEditor(el, onChange) {
+  const draw = () => {
+    el.innerHTML =
+      `<h3>コーデ <small>これ1枚でちょうどいい気温</small></h3><ul class="rows">${closet.coords.map((c) => row('coords', c)).join('')}</ul>` +
+      `<form class="add" data-add="coords"><input name="name" placeholder="名前(例:ニット＋スカート)" required>` +
+      `<select name="top" aria-label="トップス">${options('top')}</select><select name="bottom" aria-label="ボトムス">${options('bottom')}</select>` +
+      `${rangeInputs({ name: '新しいコーデ', min: 15, max: 22 })}<label class="chk"><input type="checkbox" name="rainOk">雨OK</label><button>追加</button></form>` +
+      `<h3>羽織り <small>これを羽織ってちょうどいい気温</small></h3><ul class="rows">${closet.outers.map((o) => row('outers', o)).join('')}</ul>` +
+      `<form class="add" data-add="outers"><input name="name" placeholder="名前(例:ロングコート)" required>` +
+      `<select name="part" aria-label="見た目">${options('outer')}</select>` +
+      `${rangeInputs({ name: '新しい羽織り', min: 10, max: 16 })}<button>追加</button></form>` +
+      `<button type="button" class="reset" data-reset>サンプルに戻す</button>`;
+  };
+  const commit = () => { saveCloset(closet); onChange(); };
+
+  // 適温・雨OKを変えたとき
+  el.addEventListener('change', (e) => {
+    const r = e.target.closest('.row');
+    if (!r) return;
+    const item = closet[r.dataset.kind].find((x) => x.id === r.dataset.id);
+    const f = e.target;
+    if (f.name === 'rainOk') item.rainOk = f.checked;
+    else if (f.value !== '') item[f.name] = Number(f.value);
+    if (item.min > item.max) [item.min, item.max] = [item.max, item.min]; // 逆に入れても大丈夫にする
+    commit();
+    draw();
+  });
+
+  // 削除・サンプルに戻す
+  el.addEventListener('click', (e) => {
+    if (e.target.closest('[data-del]')) {
+      const r = e.target.closest('.row');
+      const list = closet[r.dataset.kind];
+      if (r.dataset.kind === 'coords' && list.length === 1) return alert('コーデは1つ以上残してください');
+      closet[r.dataset.kind] = list.filter((x) => x.id !== r.dataset.id);
+    } else if (e.target.closest('[data-reset]')) {
+      if (!confirm('登録したコーデと羽織りをサンプルに戻しますか?')) return;
+      closet = structuredClone(SAMPLE);
+    } else return;
+    commit();
+    draw();
+  });
+
+  // 追加
+  el.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const kind = e.target.dataset.add;
+    let min = Number(f.get('min')), max = Number(f.get('max'));
+    if (min > max) [min, max] = [max, min];
+    const item = { id: kind[0] + Date.now(), name: f.get('name').trim(), min, max };
+    if (kind === 'coords') Object.assign(item, { top: f.get('top'), bottom: f.get('bottom'), rainOk: f.get('rainOk') === 'on' });
+    else item.part = f.get('part');
+    closet[kind].push(item);
+    commit();
+    draw();
+  });
+
+  draw();
 }

@@ -4,7 +4,7 @@ import { getWeather, summarize } from './weather.js';
 import { renderHero } from './hero.js';
 import { renderImage } from './images.js';
 import { renderAvatar } from './avatar.js';
-import { getCloset } from './closet.js';
+import { getCloset, renderClosetEditor } from './closet.js';
 import { getPosts, toggleLike, renderPosts } from './community.js';
 
 const $ = (id) => document.getElementById(id);
@@ -53,6 +53,7 @@ document.addEventListener('click', async (e) => {
 async function start() {
   $('place').textContent = AREA.name;
   $('postArea').textContent = `(${AREA.name})`;
+  renderClosetEditor($('closet'), render);
   const d = new Date();
   $('today').textContent = `${d.getMonth() + 1}/${d.getDate()}(${'日月火水木金土'[d.getDay()]})`;
   // 今の時刻に近い時間帯を最初に選んでおく

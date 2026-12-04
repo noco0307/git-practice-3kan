@@ -56,6 +56,23 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .like[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
 .note,.empty{font-size:13px;color:var(--sub);margin:8px 0 0}
 
+/* 登録画面 */
+.closet summary{font-weight:700;cursor:pointer;min-height:32px}
+.closet h3{font-size:15px;margin:14px 0 6px}
+.closet h3 small{font-weight:400;font-size:12px;color:var(--sub);margin-left:6px}
+.rows{list-style:none;padding:0;margin:0}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.row-ctl,.add{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}
+.add{margin-top:8px;padding:10px;border-radius:12px;background:var(--soft)}
+.add input[name=name]{flex:1 1 100%}
+.closet input,.closet select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 8px}
+.num input{width:4.2em}
+.chk{display:inline-flex;align-items:center;gap:4px}
+.chk input{width:20px;min-height:20px}
+.closet button{min-height:40px;border-radius:8px;border:0;padding:0 12px;cursor:pointer;background:var(--sky);color:#fff;font-weight:700}
+.closet .del{background:none;color:var(--hot);border:1px solid var(--line)}
+.closet .reset{margin-top:12px;background:none;color:var(--sub);border:1px solid var(--line)}
+
 /* 画像を重ねる仕組み:同じ大きさの画像を同じ位置にぴったり重ねる */
 .layers{position:relative;aspect-ratio:160/212;width:100%;border-radius:14px;background:var(--soft)}
 .layers img{position:absolute;inset:0;width:100%;height:100%}
