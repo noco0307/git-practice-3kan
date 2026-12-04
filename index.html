@@ -7,7 +7,22 @@
 <title>キオンフク</title>
 <meta name="description" content="今日の気温と寒暖差から、何を着るかをひと目で。">
 <link rel="stylesheet" href="style.css">
+<!-- 速さのための工夫:天気のサーバーに先につないでおく / JSファイルを一度にまとめて読み込む -->
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
 <script type="module" src="js/main.js"></script>
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/storage.js">
+<link rel="modulepreload" href="js/weather.js">
+<link rel="modulepreload" href="js/hero.js">
+<link rel="modulepreload" href="js/outing.js">
+<link rel="modulepreload" href="js/judge.js">
+<link rel="modulepreload" href="js/comment.js">
+<link rel="modulepreload" href="js/parts.js">
+<link rel="modulepreload" href="js/images.js">
+<link rel="modulepreload" href="js/avatar.js">
+<link rel="modulepreload" href="js/closet.js">
+<link rel="modulepreload" href="js/community.js">
+<link rel="preload" href="img/body.svg" as="image">
 </head>
 <body>
 <main class="app">
