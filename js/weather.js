@@ -55,9 +55,13 @@ export function summarize(hours, from, to) {
   if (!list.length) return null;
   const temps = list.map((h) => h.temp);
   const rain = Math.max(...list.map((h) => h.rain));
+  const lo = Math.min(...temps);
+  const hi = Math.max(...temps);
   return {
-    lo: Math.min(...temps),
-    hi: Math.max(...temps),
+    lo,
+    hi,
+    startTemp: list[0].temp, // 出かけるときの気温
+    endTemp: list[list.length - 1].temp, // 帰るころの気温
     avg: Math.round(temps.reduce((a, b) => a + b, 0) / temps.length),
     rain,
     wet: rain >= 50 || list.some((h) => h.wet),

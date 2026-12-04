@@ -28,6 +28,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .gap{font-size:14px;background:rgba(255,255,255,.22);border-radius:999px;padding:3px 10px}
 .chart{width:100%;height:auto;display:block;margin-top:6px}
 
+/* 外出の予定と判定 */
+.plan{margin-top:12px}
+.plan-form{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;font-size:14px}
+.plan-form .wide{flex:1 1 100%;display:flex;align-items:center;gap:8px}
+.plan-form .wide select{flex:1}
+.plan-form select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 6px}
+.verdict{margin:10px 0 0;font-size:14px;color:var(--sub)}
+.verdict b{display:inline-block;color:#fff;border-radius:999px;padding:2px 12px;margin-right:6px;font-size:15px}
+.v-none{background:#58b368}.v-carry{background:var(--sun);color:#14213d!important}.v-change{background:var(--hot)}
+
 /* 朝昼夜タブ */
 .tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px;padding:5px;border-radius:14px;background:var(--soft)}
 .tabs button{border:0;background:none;border-radius:10px;min-height:48px;font-weight:700;cursor:pointer;line-height:1.2}
