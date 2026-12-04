@@ -2,6 +2,7 @@
 import { AREA, SLOTS } from './config.js';
 import { getWeather, summarize } from './weather.js';
 import { renderHero } from './hero.js';
+import { renderImage } from './images.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -17,12 +18,28 @@ function render() {
   const slots = SLOTS.map((s) => summarize(S.hours, s.from, s.to));
   renderHero($('hero'), day, slots, S.time);
   $('message').textContent = '';
+  $('tabs').innerHTML = SLOTS.map((s, i) =>
+    `<button type="button" data-time="${i}" aria-pressed="${i === S.time}">${s.label} ${slots[i]?.avg ?? '-'}℃` +
+    `<small>${s.from}〜${s.to}時</small></button>`).join('');
+  const now = slots[S.time];
+  if (now) renderImage($('image'), now.avg, SLOTS[S.time].label);
 }
+
+// 朝昼夜タブを押したとき
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-time]');
+  if (!b) return;
+  S.time = Number(b.dataset.time);
+  render();
+});
 
 async function start() {
   $('place').textContent = AREA.name;
   const d = new Date();
   $('today').textContent = `${d.getMonth() + 1}/${d.getDate()}(${'日月火水木金土'[d.getDay()]})`;
+  // 今の時刻に近い時間帯を最初に選んでおく
+  const h = d.getHours();
+  S.time = h < 11 ? 0 : h < 17 ? 1 : 2;
   try {
     S.hours = await getWeather();
     render();
