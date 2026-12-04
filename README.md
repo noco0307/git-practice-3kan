@@ -39,9 +39,9 @@ HTML・CSS・JavaScriptだけで作っています(ライブラリなし・ビ�
 
 ## 手元で動かす方法
 `js/` は「モジュール」という形式なので、ファイルをダブルクリックで開くと動きません。
-VS Code の拡張機能「Live Server」で `app/index.html` を開くか、リポジトリの一番上のフォルダで次のコマンドを使います。
+VS Code の拡張機能「Live Server」で `index.html` を開くか、このフォルダで次のコマンドを使います。
 
 ```
-python -m http.server 8123 --directory app
+python -m http.server 8123
 ```
 その後、ブラウザで http://localhost:8123 を開きます。
