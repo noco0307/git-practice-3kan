@@ -1,0 +1,24 @@
+/* キオンフク の見た目
+   色:朝の空色 / 昼の陽ざし / 夜の藍。フォントはスマホに最初から入っているものを使う(速さのため) */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#e9f1fb,#0c1430);
+  --ink:light-dark(#14213d,#e8eefb);
+  --sub:light-dark(#55627d,#a7b3cf);
+  --card:light-dark(#ffffff,#17224a);
+  --line:light-dark(#d7e1ef,#2a376a);
+  --soft:light-dark(#eef3fa,#0f1838);
+  --sky:#2f6fd6;--sun:#ffb627;--night:#23305e;--hot:#e8573b;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif}
+.app{max-width:480px;margin:0 auto;padding:12px 14px 40px}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+/* ① 一番上 */
+.hero{border-radius:22px;padding:16px;color:#fff;background:linear-gradient(160deg,#2f6fd6,#5aa3f0)}
+.hero p{margin:0}
+.hero-place{font-size:14px;opacity:.9}
+.hero-msg{font-size:18px;font-weight:700;margin-top:6px;line-height:1.5}
