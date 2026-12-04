@@ -3,6 +3,8 @@ import { AREA, SLOTS } from './config.js';
 import { getWeather, summarize } from './weather.js';
 import { renderHero } from './hero.js';
 import { renderImage } from './images.js';
+import { renderAvatar } from './avatar.js';
+import { getCloset } from './closet.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -23,6 +25,11 @@ function render() {
     `<small>${s.from}〜${s.to}時</small></button>`).join('');
   const now = slots[S.time];
   if (now) renderImage($('image'), now.avg, SLOTS[S.time].label);
+
+  // 仮:今日のコーデは1つ目、羽織りは1日の最低気温に合うもの(段階6で判定ルールに置き換える)
+  const { coords, outers } = getCloset();
+  const outer = outers.find((o) => o.min <= day.lo && day.lo <= o.max) || null;
+  renderAvatar($('avatar'), coords[0], outer, slots, S.time);
 }
 
 // 朝昼夜タブを押したとき

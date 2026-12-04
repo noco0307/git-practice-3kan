@@ -44,6 +44,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .items{list-style:none;padding:0;margin:8px 0 0;font-size:15px}
 .items li{padding:3px 0;border-bottom:1px dashed var(--line)}
 .items li:last-child{border:0}
+.items li.now{font-weight:700;color:var(--sky)}
 
 /* 画像を重ねる仕組み:同じ大きさの画像を同じ位置にぴったり重ねる */
 .layers{position:relative;aspect-ratio:160/212;width:100%;border-radius:14px;background:var(--soft)}
