@@ -22,3 +22,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .hero p{margin:0}
 .hero-place{font-size:14px;opacity:.9}
 .hero-msg{font-size:18px;font-weight:700;margin-top:6px;line-height:1.5}
+.mm{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-top:8px}
+.mm p{font-size:13px;opacity:.95}
+.mm b{font-size:36px;line-height:1;font-weight:900;margin-left:4px}
+.gap{font-size:14px;background:rgba(255,255,255,.22);border-radius:999px;padding:3px 10px}
+.chart{width:100%;height:auto;display:block;margin-top:6px}
