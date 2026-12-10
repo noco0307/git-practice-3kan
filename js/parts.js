@@ -17,13 +17,25 @@ export const PALETTE = [
   { name: '赤', hex: '#c8463d' },
 ];
 
+// ボタンには出さないが、カラーピッカーで選んだ色に名前を付けるときに使う色
+const MORE_NAMES = [
+  { name: '紫', hex: '#7b4fa0' },
+  { name: 'ラベンダー', hex: '#b9a6d9' },
+  { name: '黄', hex: '#ecc94b' },
+  { name: 'オレンジ', hex: '#e8853a' },
+  { name: 'カーキ', hex: '#8a8a5a' },
+  { name: 'ワインレッド', hex: '#7a2a3a' },
+  { name: '青', hex: '#3a6fd0' },
+  { name: 'ミント', hex: '#a8dcc6' },
+];
+
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 // 色に一番近い色の名前(カラーピッカーで選んだ色にも名前を付けるため)
 export function colorName(hex) {
   const [r, g, b] = rgb(hex);
   let best = PALETTE[0], min = Infinity;
-  for (const p of PALETTE) {
+  for (const p of [...PALETTE, ...MORE_NAMES]) {
     const [pr, pg, pb] = rgb(p.hex);
     const d = (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2;
     if (d < min) [min, best] = [d, p];

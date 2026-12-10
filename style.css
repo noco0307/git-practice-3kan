@@ -83,5 +83,30 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .closet .del{background:none;color:var(--hot);border:1px solid var(--line)}
 .closet .reset{margin-top:12px;background:none;color:var(--sub);border:1px solid var(--line)}
 
+.closet .add-btn{display:block;width:100%;margin-top:8px;background:var(--soft);color:var(--sky);border:1px dashed var(--sky)}
+
+/* 形と色を選ぶ編集画面 */
+.editor h3{margin-top:4px}
+.ed-preview{position:sticky;top:62px;z-index:1;background:var(--card);padding:4px 0 6px;margin:0 -4px;border-bottom:1px solid var(--line)}
+.ed-preview .layers{width:84px;margin:0 auto}
+.pick{border:0;padding:0;margin:10px 0 0}
+.pick legend{font-weight:700;font-size:14px;padding:0;margin-bottom:4px}
+.shapes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.closet .shape{background:var(--soft);color:var(--ink);border:2px solid transparent;border-radius:12px;padding:4px;font-weight:400;font-size:12px;display:flex;flex-direction:column;align-items:center;min-height:0}
+.shape svg{width:100%;height:56px}
+.closet .shape[aria-pressed=true]{border-color:var(--sky);background:var(--card)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.closet .swatch{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--line);position:relative;cursor:pointer}
+.closet .swatch[aria-pressed=true],.closet .swatch.on{outline:3px solid var(--sky);outline-offset:2px}
+.swatch.picker{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);overflow:hidden}
+.swatch.picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0;border:0;padding:0}
+.ed-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;font-size:14px}
+.ed-row input[name=name]{flex:1}
+.ed-row input[type=number]{width:4.2em}
+.ed-btns{display:flex;gap:8px;margin-top:16px}
+.closet .ed-btns button{flex:1;background:var(--soft);color:var(--ink)}
+.closet .ed-btns .primary{background:var(--sky);color:#fff}
+.closet .ed-btns .del{flex:0 0 auto;background:none;color:var(--hot)}
+
 /* 画像を重ねる仕組み:同じ大きさの画像を同じ位置にぴったり重ねる */
 .layers{display:block;aspect-ratio:160/212;width:100%;height:auto;border-radius:14px;background:var(--soft)}
