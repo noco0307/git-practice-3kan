@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f6fd6">
+<title>キオンフク</title>
+<meta name="description" content="今日の気温と寒暖差から、何を着るかをひと目で。">
+<!-- ホーム画面に追加したとき用(アイコン・名前・色) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="キオンフク">
+<link rel="stylesheet" href="style.css">
+<!-- 速さのための工夫:天気のサーバーに先につないでおく / JSファイルを一度にまとめて読み込む -->
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<script type="module" src="js/main.js"></script>
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/storage.js">
+<link rel="modulepreload" href="js/weather.js">
+<link rel="modulepreload" href="js/hero.js">
+<link rel="modulepreload" href="js/outing.js">
+<link rel="modulepreload" href="js/judge.js">
+<link rel="modulepreload" href="js/comment.js">
+<link rel="modulepreload" href="js/parts.js">
+<link rel="modulepreload" href="js/images.js">
+<link rel="modulepreload" href="js/avatar.js">
+<link rel="modulepreload" href="js/closet.js">
+<link rel="modulepreload" href="js/editor.js">
+<link rel="modulepreload" href="js/community.js">
+<link rel="modulepreload" href="js/post.js">
+<link rel="modulepreload" href="js/share.js">
+<link rel="modulepreload" href="js/install.js">
+</head>
+<body>
+<main class="app">
+
+  <!-- ① 今日(明日)の天気と一言コメント(weather.js / comment.js / share.js) -->
+  <section class="hero" id="hero">
+    <div class="hero-top">
+      <p class="hero-place"><span id="place">札幌</span> <span id="today"></span></p>
+      <div class="daysw" id="days" role="group" aria-label="今日か明日か"></div>
+    </div>
+    <p class="hero-msg" id="message" aria-live="polite">天気を読み込み中…</p>
+    <div class="hero-acts">
+      <button type="button" id="speak" hidden>🔊 読み上げ</button>
+      <button type="button" id="line">LINEで送る</button>
+    </div>
+    <div class="mm">
+      <p>最高<b id="max">--</b></p>
+      <p>最低<b id="min">--</b></p>
+      <span class="gap" id="gap"></span>
+    </div>
+    <svg class="chart" id="chart" viewBox="0 0 300 130" role="img" aria-label="1時間ごとの気温と外にいる時間"></svg>
+  </section>
+
+  <!-- 外出の予定と判定(outing.js / judge.js) -->
+  <section class="card plan">
+    <form class="plan-form" id="outing"></form>
+    <p class="verdict" id="verdict"></p>
+  </section>
+
+  <!-- 朝・昼・夜の切り替えタブ(下のイメージ画像とアバターの両方に効く) -->
+  <div class="tabs" id="tabs" role="group" aria-label="時間帯"></div>
+
+  <!-- ② 気温に合ったイメージ画像(images.js) -->
+  <section class="sec">
+    <h2>この気温ならこんな服 <small>お手本</small></h2>
+    <div class="card look" id="image"></div>
+  </section>
+
+  <!-- ③ アバター(avatar.js) -->
+  <section class="sec">
+    <h2>あなたのアバター <small>自分のコーデで</small></h2>
+    <div class="card look" id="avatar"></div>
+  </section>
+
+  <!-- ④ みんなの服装(community.js) -->
+  <section class="sec">
+    <h2><span>みんなの服装 <span id="postArea"></span></span><small>近い気温の日・いいね順</small></h2>
+    <button type="button" class="post-open" id="postOpen">＋ 今日の服装を投稿する</button>
+    <div id="postForm" hidden></div>
+    <div class="posts" id="posts"></div>
+    <p class="note">※仮版のため、ほかの人の投稿はサンプルです。あなたの投稿は、このスマホの中にだけ保存されます。</p>
+  </section>
+
+  <!-- ホーム画面に追加の案内(install.js) -->
+  <p class="install" id="install" hidden></p>
+
+  <!-- ⑤ コーデと羽織りの登録(closet.js) -->
+  <details class="sec card closet">
+    <summary>コーデと羽織りを登録・編集する</summary>
+    <div id="closet"></div>
+  </details>
+
+</main>
+</body>
+</html>
