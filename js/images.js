@@ -1,6 +1,6 @@
 // 主要機能①:朝・昼・夜の気温に合ったイメージ画像
 // 気温帯ごとの「お手本コーデ」。気温の区切りや服を変えたいときはこの表を直す。
-import { PARTS, layersHTML } from './parts.js';
+import { layersHTML, lookNames } from './parts.js';
 
 const BANDS = [
   { min: 25, name: '暑い', color: '#e8573b', look: { top: 'tee', bottom: 'skirt' } },
@@ -12,12 +12,6 @@ const BANDS = [
 ];
 
 export const bandOf = (temp) => BANDS.find((b) => temp >= b.min);
-
-// 服の名前の一覧(例:ニット・パンツ・厚手コート)
-export function lookNames(look) {
-  return [PARTS.top[look.top], PARTS.bottom[look.bottom], PARTS.outer[look.outer], ...(look.acc || []).map((a) => PARTS.acc[a])]
-    .filter(Boolean).map((p) => p.label);
-}
 
 export function renderImage(el, temp, slotLabel) {
   const b = bandOf(temp);

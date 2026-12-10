@@ -2,16 +2,15 @@
 // ※仮版はサンプルデータ。本物にするときは getPosts と toggleLike の中身だけを
 //   サーバー(例:Cloudflare D1)とのやりとりに差し替える。画面側は変えなくてよい。
 import { load, save } from './storage.js';
-import { lookNames } from './images.js';
-import { layersHTML } from './parts.js';
+import { layersHTML, lookNames } from './parts.js';
 
 const SAMPLE_POSTS = [
-  { id: 'p1', area: '札幌', who: '大学2年', temp: 2, likes: 124, look: { top: 'knit', bottom: 'pants', outer: 'coat', acc: ['muffler'] }, note: 'コートの下は薄手で、室内で暑くならないように' },
-  { id: 'p2', area: '札幌', who: '大学3年', temp: 6, likes: 98, look: { top: 'knit', bottom: 'skirt', outer: 'coat' }, note: 'タイツを厚めにすればスカートもいける' },
-  { id: 'p3', area: '札幌', who: '大学1年', temp: 12, likes: 76, look: { top: 'blouse', bottom: 'wide', outer: 'jacket' }, note: '昼は脱いで手に持てる薄さに' },
-  { id: 'p4', area: '札幌', who: '大学4年', temp: -1, likes: 61, look: { top: 'knit', bottom: 'wide', outer: 'coat', acc: ['muffler'] }, note: 'ワイドパンツは足元が冷えにくい' },
-  { id: 'p5', area: '札幌', who: '大学2年', temp: 18, likes: 55, look: { top: 'blouse', bottom: 'skirt', outer: 'cardigan' }, note: '朝晩だけカーディガン' },
-  { id: 'p6', area: '札幌', who: '大学3年', temp: 24, likes: 40, look: { top: 'tee', bottom: 'wide' }, note: '日差しが強い日は帽子も' },
+  { id: 'p1', area: '札幌', who: '大学2年', temp: 2, likes: 124, look: { top: 'knit', topColor: '#f4f1ea', bottom: 'pants', bottomColor: '#2b2b33', outer: 'coat', outerColor: '#d8c3a0', acc: ['muffler'] }, note: 'コートの下は薄手で、室内で暑くならないように' },
+  { id: 'p2', area: '札幌', who: '大学3年', temp: 6, likes: 98, look: { top: 'knit', topColor: '#9aa0a8', bottom: 'skirt', bottomColor: '#2f4170', outer: 'coat', outerColor: '#2b2b33' }, note: 'タイツを厚めにすればスカートもいける' },
+  { id: 'p3', area: '札幌', who: '大学1年', temp: 12, likes: 76, look: { top: 'blouse', topColor: '#f4f1ea', bottom: 'wide', bottomColor: '#d8c3a0', outer: 'jacket', outerColor: '#6f8f5a' }, note: '昼は脱いで手に持てる薄さに' },
+  { id: 'p4', area: '札幌', who: '大学4年', temp: -1, likes: 61, look: { top: 'knit', topColor: '#c8463d', bottom: 'wide', bottomColor: '#2b2b33', outer: 'coat', outerColor: '#8a5a3c', acc: ['muffler'] }, note: 'ワイドパンツは足元が冷えにくい' },
+  { id: 'p5', area: '札幌', who: '大学2年', temp: 18, likes: 55, look: { top: 'blouse', topColor: '#9cc8ec', bottom: 'skirt', bottomColor: '#f4f1ea', outer: 'cardigan', outerColor: '#e9a6b8' }, note: '朝晩だけカーディガン' },
+  { id: 'p6', area: '札幌', who: '大学3年', temp: 24, likes: 40, look: { top: 'tee', topColor: '#f4f1ea', bottom: 'wide', bottomColor: '#2f4170' }, note: '日差しが強い日は帽子も' },
 ];
 
 // 自分がいいねした投稿(ブラウザに保存)

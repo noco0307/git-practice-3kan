@@ -6,19 +6,29 @@ import { PARTS } from './parts.js';
 
 const SAMPLE = {
   coords: [
-    { id: 'c1', name: 'ニット＋パンツ', top: 'knit', bottom: 'pants', min: 8, max: 16, rainOk: true },
-    { id: 'c2', name: 'ブラウス＋スカート', top: 'blouse', bottom: 'skirt', min: 16, max: 23, rainOk: false },
-    { id: 'c3', name: 'ブラウス＋パンツ', top: 'blouse', bottom: 'pants', min: 15, max: 23, rainOk: true },
-    { id: 'c4', name: 'Tシャツ＋ワイドパンツ', top: 'tee', bottom: 'wide', min: 22, max: 32, rainOk: true },
+    { id: 'c1', name: '白のニット＋紺のパンツ', top: 'knit', topColor: '#f4f1ea', bottom: 'pants', bottomColor: '#2f4170', min: 8, max: 16, rainOk: true },
+    { id: 'c2', name: '水色のブラウス＋ピンクのスカート', top: 'blouse', topColor: '#9cc8ec', bottom: 'skirt', bottomColor: '#e9a6b8', min: 16, max: 23, rainOk: false },
+    { id: 'c3', name: '白のブラウス＋黒のパンツ', top: 'blouse', topColor: '#f4f1ea', bottom: 'pants', bottomColor: '#2b2b33', min: 15, max: 23, rainOk: true },
+    { id: 'c4', name: '白のTシャツ＋ベージュのワイドパンツ', top: 'tee', topColor: '#f4f1ea', bottom: 'wide', bottomColor: '#d8c3a0', min: 22, max: 32, rainOk: true },
   ],
   outers: [
-    { id: 'o1', name: 'カーディガン', part: 'cardigan', min: 13, max: 19 },
-    { id: 'o2', name: '薄手ジャケット', part: 'jacket', min: 8, max: 15 },
-    { id: 'o3', name: '厚手コート', part: 'coat', min: -15, max: 9 },
+    { id: 'o1', name: 'グレーのカーディガン', part: 'cardigan', color: '#9aa0a8', min: 13, max: 19 },
+    { id: 'o2', name: '茶のジャケット', part: 'jacket', color: '#8a5a3c', min: 8, max: 15 },
+    { id: 'o3', name: '黒のコート', part: 'coat', color: '#2b2b33', min: -15, max: 9 },
   ],
 };
 
-let closet = load('closet', null) || structuredClone(SAMPLE);
+// 色を選べるようになる前に保存したデータには、そのパーツの基本の色を付けておく
+function addMissingColors(c) {
+  c.coords.forEach((x) => {
+    x.topColor ||= PARTS.top[x.top]?.color;
+    x.bottomColor ||= PARTS.bottom[x.bottom]?.color;
+  });
+  c.outers.forEach((x) => { x.color ||= PARTS.outer[x.part]?.color; });
+  return c;
+}
+
+let closet = addMissingColors(load('closet', null) || structuredClone(SAMPLE));
 
 export const getCloset = () => closet;
 
