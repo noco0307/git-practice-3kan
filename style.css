@@ -122,3 +122,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 
 /* 画像を重ねる仕組み:同じ大きさの画像を同じ位置にぴったり重ねる */
 .layers{display:block;aspect-ratio:160/212;width:100%;height:auto;border-radius:14px;background:var(--soft)}
+/* 外出バーのドラッグ:横に動かすときは指に付いてくる・縦はふつうにスクロール */
+.chart{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.chart .knob{cursor:ew-resize}
+.chart.dragging{cursor:grabbing}

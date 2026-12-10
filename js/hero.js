@@ -2,6 +2,13 @@
 // グラフには「外にいる時間」を、うすい帯と黄色いバーで重ねて、どの時間帯の気温を気にすればいいか分かるようにする。
 import { SLOTS } from './config.js';
 
+// グラフの横軸(時刻 ⇔ 横の位置)。左端 X0 から幅 W に、h0時〜24時を並べる
+const X0 = 14, W = 272, H1 = 24;
+const toX = (h, h0) => X0 + ((h - h0) / (H1 - h0)) * W;
+const toH = (x, h0) => h0 + ((x - X0) / W) * (H1 - h0);
+let view = null; // いま描いているグラフの {h0, from, to}
+let frozenH0 = null; // ドラッグ中は横軸がずれないように固定する
+
 // day: 1日分のまとめ, slots: 朝昼夜のまとめ, current: 選んでいる時間帯, hours: 1時間ごとの天気, outing: {from, to}
 export function renderHero(el, day, slots, current, hours, outing) {
   el.querySelector('#max').textContent = day.hi + '℃';
@@ -14,9 +21,9 @@ export function renderHero(el, day, slots, current, hours, outing) {
 
 function chart(slots, current, hours, outing) {
   // 横軸:朝5時(外出がもっと早ければその時刻)〜24時
-  const h0 = Math.min(5, outing.from);
-  const h1 = 24;
-  const x = (h) => 14 + ((h - h0) / (h1 - h0)) * 272;
+  const h0 = frozenH0 ?? Math.min(5, outing.from);
+  const x = (h) => toX(h, h0);
+  view = { h0, from: outing.from, to: outing.to };
   const list = hours.filter((h) => h.hour >= h0);
   const temps = list.map((h) => h.temp);
   const lo = Math.min(...temps) - 2;
@@ -47,10 +54,62 @@ function chart(slots, current, hours, outing) {
   const tx = inside ? bx + bw / 2 : right ? bx + bw + 6 : bx - 6;
   const anchor = inside ? 'middle' : right ? 'start' : 'end';
   g += `<rect x="${bx}" y="98" width="${bw}" height="16" rx="8" fill="#ffb627"/>` +
-    `<text x="${tx}" y="110" text-anchor="${anchor}" fill="${inside ? '#14213d' : '#fff'}" font-size="11.5" font-weight="700">${label}</text>`;
+    `<text x="${tx}" y="110" text-anchor="${anchor}" fill="${inside ? '#14213d' : '#fff'}" font-size="11.5" font-weight="700">${label}</text>` +
+    // 両端のつまみ(指でつまんで、出かける時刻・帰る時刻を変えられる)
+    [bx, bx + bw].map((cx) => `<circle class="knob" cx="${cx}" cy="106" r="8" fill="#fff" stroke="#ffb627" stroke-width="3"/>`).join('');
 
   // ⑤ 時刻の目盛り
   g += [6, 12, 18, 24].filter((h) => h >= h0).map((h) =>
     `<text x="${x(h)}" y="126" text-anchor="middle" fill="#fff" font-size="10" opacity=".75">${h}時</text>`).join('');
   return g;
+}
+
+// バーを指(マウス)で動かせるようにする。最初に1回だけ呼ぶ。
+// 端のつまみ → その時刻だけ変える / バーの真ん中 → 長さはそのままで丸ごと移動。1時間ずつ動く。
+// onMove(from, to) は時刻が変わったときに呼ばれる
+export function enableChartDrag(svg, onMove) {
+  let drag = null;
+  const pt = (e) => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+
+  svg.addEventListener('pointerdown', (e) => {
+    if (!view) return;
+    const p = pt(e);
+    const { h0, from, to } = view;
+    const ds = Math.abs(p.x - toX(from, h0));
+    const de = Math.abs(p.x - toX(to, h0));
+    let mode = null;
+    if (Math.min(ds, de) <= 16) mode = ds <= de ? 'from' : 'to';
+    else if (p.x > toX(from, h0) && p.x < toX(to, h0)) mode = 'move';
+    if (!mode) return; // バーの外は、ふつうに画面をスクロールできるようにする
+    drag = { mode, start: toH(p.x, h0), from, to, h0 };
+    frozenH0 = h0;
+    svg.setPointerCapture(e.pointerId);
+    svg.classList.add('dragging');
+    e.preventDefault();
+  });
+
+  svg.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const d = Math.round(toH(pt(e).x, drag.h0) - drag.start);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    let { from, to } = drag;
+    if (drag.mode === 'from') from = clamp(from + d, drag.h0, to - 1);
+    else if (drag.mode === 'to') to = clamp(to + d, from + 1, 24);
+    else {
+      const len = to - from;
+      from = clamp(from + d, drag.h0, 24 - len);
+      to = from + len;
+    }
+    if (from !== view.from || to !== view.to) onMove(from, to);
+  });
+
+  const end = () => {
+    if (!drag) return;
+    drag = null;
+    frozenH0 = null;
+    svg.classList.remove('dragging');
+    onMove(view.from, view.to); // 横軸の固定を外して描き直す
+  };
+  svg.addEventListener('pointerup', end);
+  svg.addEventListener('pointercancel', end);
 }

@@ -26,3 +26,9 @@ export function renderOutingForm(el, coords, onChange, dayLabel = '今日') {
     onChange();
   };
 }
+
+// グラフのバーを指で動かしたときに、外にいる時間を変える
+export function setOutingHours(from, to) {
+  plan = { ...plan, from, to };
+  save('outing', plan);
+}

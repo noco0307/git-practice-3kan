@@ -2,8 +2,8 @@
 // 各ファイルは自分の担当の部分だけを作るので、機能ごとに差し替えたり、ほかのアプリに持っていったりできる。
 import { AREA, SLOTS } from './config.js';
 import { getWeather, summarize, hoursOf } from './weather.js';
-import { renderHero } from './hero.js';
-import { getOuting, renderOutingForm } from './outing.js';
+import { renderHero, enableChartDrag } from './hero.js';
+import { getOuting, renderOutingForm, setOutingHours } from './outing.js';
 import { judge } from './judge.js';
 import { makeComment, verdictLabel } from './comment.js';
 import { renderImage } from './images.js';
@@ -103,6 +103,11 @@ async function start() {
   S.time = S.day === 1 ? 0 : h < 11 ? 0 : h < 17 ? 1 : 2;
   $('speak').hidden = !canSpeak();
   setupInstall($('install'));
+  // グラフの外出バーを指で動かしたら、外にいる時間を変えて描き直す
+  enableChartDrag($('chart'), (from, to) => {
+    setOutingHours(from, to);
+    render();
+  });
   renderClosetEditor($('closet'), render);
   render();
   try {
