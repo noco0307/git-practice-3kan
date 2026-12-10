@@ -22,6 +22,15 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .hero p{margin:0}
 .hero-place{font-size:14px;opacity:.9}
 .hero-msg{font-size:18px;font-weight:700;margin-top:6px;line-height:1.5}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.daysw{display:flex;background:rgba(255,255,255,.2);border-radius:999px;padding:3px}
+.daysw button{border:0;background:none;color:#fff;border-radius:999px;min-height:32px;padding:0 14px;font-size:14px;font-weight:700;cursor:pointer}
+.daysw button[aria-pressed=true]{background:#fff;color:var(--sky)}
+.hero-acts{display:flex;gap:8px;margin-top:10px}
+.hero-acts button{border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.15);color:#fff;border-radius:999px;min-height:40px;padding:0 14px;font-size:14px;font-weight:700;cursor:pointer}
+.hero-acts #line{background:#06c755;border-color:#06c755}
+.install{margin:16px 0 0;padding:10px 12px;border-radius:14px;background:var(--card);border:1px dashed var(--sky);font-size:14px;color:var(--sub)}
+.install-btn{width:100%;border:0;background:none;color:var(--sky);font-weight:700;min-height:40px;cursor:pointer}
 .mm{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-top:8px}
 .mm p{font-size:13px;opacity:.95}
 .mm b{font-size:36px;line-height:1;font-weight:900;margin-left:4px}

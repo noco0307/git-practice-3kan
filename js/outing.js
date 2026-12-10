@@ -10,12 +10,12 @@ const hours = (from, to, selected) =>
     .map((h) => `<option value="${h}"${h === selected ? ' selected' : ''}>${h}時</option>`).join('');
 
 // el に入力欄を作る。coords は登録したコーデの一覧。変更したら onChange()
-export function renderOutingForm(el, coords, onChange) {
+export function renderOutingForm(el, coords, onChange, dayLabel = '今日') {
   if (coords && !coords.some((c) => c.id === plan.coordId)) plan.coordId = null; // 削除されたコーデは「おまかせ」に戻す
   el.innerHTML =
     `<label>外にいる時間 <select name="from">${hours(0, 23, plan.from)}</select></label>` +
     `<label>〜 <select name="to">${hours(1, 24, plan.to)}</select></label>` +
-    `<label class="wide">今日のコーデ <select name="coordId"><option value="">おまかせ</option>` +
+    `<label class="wide">${dayLabel}のコーデ <select name="coordId"><option value="">おまかせ</option>` +
     coords.map((c) => `<option value="${c.id}"${c.id === plan.coordId ? ' selected' : ''}>${c.name}</option>`).join('') +
     `</select></label>`;
   el.onchange = (e) => {

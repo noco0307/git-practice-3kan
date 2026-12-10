@@ -6,6 +6,12 @@
 <meta name="theme-color" content="#2f6fd6">
 <title>キオンフク</title>
 <meta name="description" content="今日の気温と寒暖差から、何を着るかをひと目で。">
+<!-- ホーム画面に追加したとき用(アイコン・名前・色) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="キオンフク">
 <link rel="stylesheet" href="style.css">
 <!-- 速さのための工夫:天気のサーバーに先につないでおく / JSファイルを一度にまとめて読み込む -->
 <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
@@ -23,14 +29,23 @@
 <link rel="modulepreload" href="js/closet.js">
 <link rel="modulepreload" href="js/editor.js">
 <link rel="modulepreload" href="js/community.js">
+<link rel="modulepreload" href="js/share.js">
+<link rel="modulepreload" href="js/install.js">
 </head>
 <body>
 <main class="app">
 
-  <!-- ① 今日の天気と一言コメント(weather.js / comment.js) -->
-  <section class="hero" id="hero" aria-live="polite">
-    <p class="hero-place"><span id="place">札幌</span> <span id="today"></span></p>
-    <p class="hero-msg" id="message">天気を読み込み中…</p>
+  <!-- ① 今日(明日)の天気と一言コメント(weather.js / comment.js / share.js) -->
+  <section class="hero" id="hero">
+    <div class="hero-top">
+      <p class="hero-place"><span id="place">札幌</span> <span id="today"></span></p>
+      <div class="daysw" id="days" role="group" aria-label="今日か明日か"></div>
+    </div>
+    <p class="hero-msg" id="message" aria-live="polite">天気を読み込み中…</p>
+    <div class="hero-acts">
+      <button type="button" id="speak" hidden>🔊 読み上げ</button>
+      <button type="button" id="line">LINEで送る</button>
+    </div>
     <div class="mm">
       <p>最高<b id="max">--</b></p>
       <p>最低<b id="min">--</b></p>
@@ -66,6 +81,9 @@
     <div class="posts" id="posts"></div>
     <p class="note">※仮版のため、投稿といいね数はサンプルです。</p>
   </section>
+
+  <!-- ホーム画面に追加の案内(install.js) -->
+  <p class="install" id="install" hidden></p>
 
   <!-- ⑤ コーデと羽織りの登録(closet.js) -->
   <details class="sec card closet">
