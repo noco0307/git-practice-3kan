@@ -149,3 +149,22 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .chip{display:inline-flex;align-items:center;gap:4px;justify-self:end;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .chip .dot{width:10px;height:10px}
 .chip.off{color:var(--sub);font-weight:400}
+/* 投稿 */
+.post-open{width:100%;min-height:44px;margin-bottom:10px;border:1px dashed var(--sky);border-radius:14px;background:var(--card);color:var(--sky);font-size:15px;font-weight:700;cursor:pointer}
+.post-form{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;margin-bottom:12px}
+.pf-fields{display:flex;flex-direction:column;gap:6px}
+.post-form label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--sub)}
+.post-form input,.post-form select,.post-form textarea{min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:0 8px;font:inherit;font-size:15px}
+.post-form textarea{padding:6px 8px;resize:vertical}
+.pf-temp{display:flex;align-items:center;gap:4px;color:var(--ink)}
+.pf-temp input{width:80px}
+.pf-note,.post-form .ed-btns{grid-column:1/-1}
+.pf-note small{align-self:flex-end}
+.post-form button{min-height:44px;border-radius:10px;border:0;padding:0 16px;font-weight:700;cursor:pointer;background:var(--sky);color:#fff}
+.post-form .pf-cancel{background:none;color:var(--sub);border:1px solid var(--line)}
+.post{position:relative}
+.post.mine{border-color:var(--sky)}
+.mine-tag{position:absolute;top:12px;left:12px;z-index:1;font-size:11px;font-weight:700;color:#fff;background:var(--sky);border-radius:999px;padding:1px 8px}
+.post-btns{display:flex;gap:6px;align-items:center;margin-top:6px}
+.post-btns .like{margin-top:0}
+.post-del{min-height:40px;border:1px solid var(--line);background:none;border-radius:999px;padding:0 12px;color:var(--hot);font-size:12px;cursor:pointer}

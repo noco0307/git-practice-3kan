@@ -9,7 +9,8 @@ import { makeComment, verdictLabel } from './comment.js';
 import { renderImage } from './images.js';
 import { renderAvatar, needsOuter } from './avatar.js';
 import { getCloset, renderClosetEditor } from './closet.js';
-import { getPosts, toggleLike, renderPosts } from './community.js';
+import { getPosts, toggleLike, renderPosts, deletePost } from './community.js';
+import { openPostForm } from './post.js';
 import { spokenText, speak, canSpeak, sendLine } from './share.js';
 import { setupInstall } from './install.js';
 
@@ -68,6 +69,8 @@ function render() {
   if (now) renderImage($('image'), now.avg, SLOTS[S.time].label);
   renderAvatar($('avatar'), wearCoord, r.outer, slots, S.time);
   if (now) getPosts(AREA.name, now.avg).then((posts) => renderPosts($('posts'), posts));
+  // 投稿画面を開いたときに最初に選んでおく服と気温
+  S.postDefaults = { coordId: wearCoord?.id, outerId: r.outer && now && needsOuter(wearCoord, now.avg) ? r.outer.id : '', temp: now?.avg ?? day.avg };
 }
 
 document.addEventListener('click', async (e) => {
@@ -87,6 +90,20 @@ document.addEventListener('click', async (e) => {
     render();
   }
   // いいねを押したとき
+  // 投稿する
+  if (e.target.closest('#postOpen') && S.postDefaults) {
+    $('postOpen').hidden = true;
+    openPostForm($('postForm'), {
+      closet: getCloset(), area: AREA.name, ...S.postDefaults,
+      onDone: () => { $('postOpen').hidden = false; render(); },
+    });
+  }
+  // 自分の投稿を削除する
+  const dp = e.target.closest('[data-delpost]');
+  if (dp && confirm('この投稿を削除しますか?')) {
+    await deletePost(dp.dataset.delpost);
+    render();
+  }
   const l = e.target.closest('[data-like]');
   if (l) {
     await toggleLike(l.dataset.like);

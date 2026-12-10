@@ -36,6 +36,7 @@ HTML・CSS・JavaScriptだけで作っています(ライブラリなし・ビ�
 | `js/images.js` | 主要機能① お手本コーデ(気温帯ごと) |
 | `js/avatar.js` | 主要機能③ アバター |
 | `js/community.js` | 主要機能② みんなの服装といいね |
+| `js/post.js` | 「今日の服装を投稿する」の入力画面 |
 | `js/share.js` | 読み上げ・LINEで送る |
 | `js/install.js` | ホーム画面に追加の案内 |
 | `manifest.webmanifest`・`icon*` | ホーム画面に追加したときの名前とアイコン |

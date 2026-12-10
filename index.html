@@ -29,6 +29,7 @@
 <link rel="modulepreload" href="js/closet.js">
 <link rel="modulepreload" href="js/editor.js">
 <link rel="modulepreload" href="js/community.js">
+<link rel="modulepreload" href="js/post.js">
 <link rel="modulepreload" href="js/share.js">
 <link rel="modulepreload" href="js/install.js">
 </head>
@@ -78,8 +79,10 @@
   <!-- ④ みんなの服装(community.js) -->
   <section class="sec">
     <h2><span>みんなの服装 <span id="postArea"></span></span><small>近い気温の日・いいね順</small></h2>
+    <button type="button" class="post-open" id="postOpen">＋ 今日の服装を投稿する</button>
+    <div id="postForm" hidden></div>
     <div class="posts" id="posts"></div>
-    <p class="note">※仮版のため、投稿といいね数はサンプルです。</p>
+    <p class="note">※仮版のため、ほかの人の投稿はサンプルです。あなたの投稿は、このスマホの中にだけ保存されます。</p>
   </section>
 
   <!-- ホーム画面に追加の案内(install.js) -->
