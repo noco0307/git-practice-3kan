@@ -58,7 +58,7 @@ function render() {
     `外にいる間 ${w.lo}〜${w.hi}℃・降水確率${w.rain}%`;
 
   // 一番上・朝昼夜タブ
-  renderHero($('hero'), day, slots, S.time);
+  renderHero($('hero'), day, slots, S.time, hours, outing);
   $('tabs').innerHTML = SLOTS.map((s, i) =>
     `<button type="button" data-time="${i}" aria-pressed="${i === S.time}">${s.label} ${slots[i]?.avg ?? '-'}℃` +
     `<small>${s.from}〜${s.to}時</small></button>`).join('');
