@@ -58,21 +58,28 @@ const outerShape = (len, w) =>
   `<path d="M52 68h${w}v${len - 68}h-${w + 2}q-2 0-2-4v-${len - 80}q0-8 4-8z"/>` +
   `<path d="M108 68h-${w}v${len - 68}h${w + 2}q2 0 2-4v-${len - 80}q0-8-4-8z"/>`;
 
+// 名前(キー)は保存データに使っているので変えないこと。表示名(label)は変えてよい。
 export const PARTS = {
   bottom: {
     pants: { label: 'パンツ', color: '#2f4170', draw: (c) => `<path fill="${c}" d="M60 122h40l-2 76H82l-2-58-2 58H62z"/>` },
-    skirt: { label: 'スカート', color: '#c0607a', draw: (c) => `<path fill="${c}" d="M60 122h40l9 52H51z"/>` },
+    skinny: { label: 'スキニーパンツ', color: '#2b2b33', draw: (c) => `<g fill="${c}"><rect x="60" y="122" width="40" height="14" rx="4"/><rect x="63.5" y="128" width="13" height="71" rx="5"/><rect x="83.5" y="128" width="13" height="71" rx="5"/></g>` },
     wide: { label: 'ワイドパンツ', color: '#b8a27a', draw: (c) => `<path fill="${c}" d="M60 122h40l7 76H84l-4-58-4 58H53z"/>` },
+    shorts: { label: 'ショートパンツ', color: '#5a7fb5', draw: (c) => `<path fill="${c}" d="M60 122h40l3 34H82l-2-14-2 14H57z"/>` },
+    skirt: { label: 'ひざ丈スカート', color: '#c0607a', draw: (c) => `<path fill="${c}" d="M60 122h40l9 52H51z"/>` },
+    longskirt: { label: 'ロングスカート', color: '#d8c3a0', draw: (c) => `<path fill="${c}" d="M60 122h40l11 72H49z"/><path d="M80 140v52" stroke="rgba(0,0,0,.12)" stroke-width="2"/>` },
   },
   top: {
-    tee: { label: 'Tシャツ', color: '#f4f1ea', draw: (c) => `<g fill="${c}" ${LINE}>${sleeves(72, 24)}<rect x="54" y="68" width="52" height="66" rx="12"/></g>` },
+    tee: { label: '半袖Tシャツ', color: '#f4f1ea', draw: (c) => `<g fill="${c}" ${LINE}>${sleeves(72, 24)}<rect x="54" y="68" width="52" height="66" rx="12"/></g>` },
+    longtee: { label: '長袖Tシャツ', color: '#9aa0a8', draw: (c) => `<g fill="${c}" ${LINE}>${sleeves(72, 54)}<rect x="54" y="68" width="52" height="66" rx="12"/></g><path d="M72 69q8 7 16 0" fill="none" stroke="${shade(c, 0.2)}" stroke-width="2"/>` },
     blouse: { label: 'ブラウス', color: '#cfe0f5', draw: (c) => `<g fill="${c}" ${LINE}>${sleeves(72, 54)}<rect x="54" y="68" width="52" height="66" rx="12"/></g><path fill="#fff" ${LINE} d="M71 68l9 9 9-9z"/>` },
     knit: { label: 'ニット', color: '#e3c08a', draw: (c) => `<g fill="${c}" ${LINE}>${sleeves(71, 57, 40, 15)}<rect x="53" y="66" width="54" height="70" rx="13"/></g><rect x="69" y="61" width="22" height="9" rx="4" fill="${shade(c, 0.12)}"/>` },
+    hoodie: { label: 'パーカー', color: '#9aa0a8', draw: (c) => `<g fill="${c}" ${LINE}>${sleeves(71, 57, 40, 15)}<rect x="53" y="66" width="54" height="70" rx="13"/></g><path fill="${shade(c, 0.15)}" d="M60 64q20 16 40 0l2 8q-22 16-44 0z"/><path d="M75 74v14M85 74v14" stroke="${shade(c, 0.35)}" stroke-width="1.5"/><rect x="64" y="110" width="32" height="15" rx="5" fill="${shade(c, 0.1)}"/>` },
   },
   outer: {
     cardigan: { label: 'カーディガン', color: '#8fa36a', draw: (c) => `<g fill="${c}">${outerShape(140, 20)}</g>` },
     jacket: { label: 'ジャケット', color: '#b5895a', draw: (c) => `<g fill="${c}">${outerShape(162, 22)}</g><path d="M58 112h44" stroke="${shade(c, 0.25)}" stroke-width="4"/>` },
     coat: { label: 'コート', color: '#55505e', draw: (c) => `<g fill="${c}">${outerShape(190, 28)}</g><g fill="${shade(c, 0.4)}"><circle cx="80" cy="96" r="2.5"/><circle cx="80" cy="124" r="2.5"/><circle cx="80" cy="152" r="2.5"/></g>` },
+    down: { label: 'ダウン', color: '#2f4170', draw: (c) => `<g fill="${c}"><rect x="36" y="68" width="20" height="62" rx="9"/><rect x="104" y="68" width="20" height="62" rx="9"/><rect x="49" y="64" width="62" height="96" rx="16"/></g><g stroke="${shade(c, 0.3)}" stroke-width="2"><path d="M50 88h60M50 110h60M50 132h60M37 92h18M105 92h18M37 112h18M105 112h18"/><path d="M80 66v94"/></g>` },
   },
   acc: {
     muffler: { label: 'マフラー', color: '#d9534f', draw: (c) => `<g fill="${c}"><rect x="62" y="58" width="36" height="12" rx="6"/><rect x="86" y="64" width="10" height="30" rx="4"/></g>` },
