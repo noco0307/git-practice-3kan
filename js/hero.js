@@ -46,17 +46,26 @@ function chart(slots, current, hours, outing) {
       `<text x="${cx}" y="92" text-anchor="middle" fill="#fff" font-size="12">${s.label}</text>`;
   }).join('');
 
-  // ④ 外にいる時間のバー(何時から何時まで)
-  const label = `${outing.from}時〜${outing.to}時 外にいる`;
-  // バーが短いときは文字をバーの外に出す(右に入らなければ左に)
-  const inside = bw >= 110;
-  const right = bx + bw + 6 + 100 <= 298;
-  const tx = inside ? bx + bw / 2 : right ? bx + bw + 6 : bx - 6;
-  const anchor = inside ? 'middle' : right ? 'start' : 'end';
-  g += `<rect x="${bx}" y="98" width="${bw}" height="16" rx="8" fill="#ffb627"/>` +
-    `<text x="${tx}" y="110" text-anchor="${anchor}" fill="${inside ? '#14213d' : '#fff'}" font-size="11.5" font-weight="700">${label}</text>` +
+  // ④ 外にいる時間のバー。両端のつまみのそばに、それぞれ「○時」と書く
+  const ex = bx + bw;
+  const txt = (tx, anchor, body, dark) =>
+    `<text x="${tx}" y="110" text-anchor="${anchor}" fill="${dark ? '#14213d' : '#fff'}" font-size="11.5" font-weight="700">${body}</text>`;
+  let labels;
+  if (bw >= 80) {
+    // バーの中:左のつまみの右に出かける時刻、右のつまみの左に帰る時刻
+    labels = txt(bx + 12, 'start', `${outing.from}時`, true) + txt(ex - 12, 'end', `${outing.to}時`, true);
+    if (bw >= 150) labels += txt(bx + bw / 2, 'middle', '外にいる', true);
+  } else if (bx >= 44 && ex <= 256) {
+    // バーが短いとき:左のつまみの外側と、右のつまみの外側
+    labels = txt(bx - 12, 'end', `${outing.from}時`) + txt(ex + 12, 'start', `${outing.to}時`);
+  } else if (bx < 44) {
+    labels = txt(ex + 12, 'start', `${outing.from}時〜${outing.to}時`); // 左に余白がないときは右にまとめる
+  } else {
+    labels = txt(bx - 12, 'end', `${outing.from}時〜${outing.to}時`); // 右に余白がないときは左にまとめる
+  }
+  g += `<rect x="${bx}" y="98" width="${bw}" height="16" rx="8" fill="#ffb627"/>` + labels +
     // 両端のつまみ(指でつまんで、出かける時刻・帰る時刻を変えられる)
-    [bx, bx + bw].map((cx) => `<circle class="knob" cx="${cx}" cy="106" r="8" fill="#fff" stroke="#ffb627" stroke-width="3"/>`).join('');
+    [bx, ex].map((cx) => `<circle class="knob" cx="${cx}" cy="106" r="8" fill="#fff" stroke="#ffb627" stroke-width="3"/>`).join('');
 
   // ⑤ 時刻の目盛り
   g += [6, 12, 18, 24].filter((h) => h >= h0).map((h) =>
