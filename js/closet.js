@@ -46,10 +46,12 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // 1枚のカード(押すと編集画面が開く)
 function card(kind, item) {
   const look = kind === 'coords' ? lookOf(item) : lookOf(UNDER, item);
+  const pair = kind === 'coords' && closet.outers.find((o) => o.id === item.outerId); // 合わせたい羽織り
   return `<button type="button" class="item-card" data-edit="${kind}:${item.id}" aria-label="${esc(item.name)}を編集">` +
     layersHTML(look) +
     `<span class="ic-name">${esc(item.name)}</span>` +
-    `<span class="ic-temp">${item.min}〜${item.max}℃${kind === 'coords' && item.rainOk ? ' ☔OK' : ''}</span></button>`;
+    `<span class="ic-temp">${item.min}〜${item.max}℃${kind === 'coords' && item.rainOk ? ' ☔OK' : ''}</span>` +
+    (pair ? `<span class="ic-temp">＋${esc(pair.name)}</span>` : '') + `</button>`;
 }
 
 // el にコーデと羽織りの登録画面を作る。変更があるたびに onChange() を呼ぶ
@@ -70,6 +72,7 @@ export function renderClosetEditor(el, onChange) {
   // 形と色を選ぶ編集画面を開く(item が null なら新しく追加)
   const edit = (kind, item) => {
     openEditor(el, kind, item, {
+      outers: closet.outers,
       onSave: (saved) => {
         if (item) closet[kind] = closet[kind].map((x) => (x.id === item.id ? { ...saved, id: item.id } : x));
         else closet[kind].push({ ...saved, id: kind[0] + Date.now() });
@@ -80,6 +83,8 @@ export function renderClosetEditor(el, onChange) {
         if (kind === 'coords' && closet.coords.length === 1) return alert('コーデは1つ以上残してください');
         if (!confirm(`「${item.name}」を削除しますか?`)) return;
         closet[kind] = closet[kind].filter((x) => x.id !== item.id);
+        // 消した羽織りを「合わせたい羽織り」にしていたコーデは、おまかせに戻す
+        if (kind === 'outers') closet.coords.forEach((c) => { if (c.outerId === item.id) c.outerId = null; });
         back(true);
       },
     });

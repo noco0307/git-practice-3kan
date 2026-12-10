@@ -7,6 +7,7 @@
 //   ・最低気温だけ下回り、合う羽織りがある    → 〇〇を持って行って
 //   ・合う羽織りがない                        → 別のコーデにして
 //   ・雨の日は「雨の日OK」のコーデを優先する
+//   ・コーデに「合わせたい羽織り」があり、その羽織りで足りるなら、それを優先する
 
 // 最低気温 lo に合う羽織りのうち、いちばん薄いもの(下限がいちばん高いもの)
 function outerFor(lo, outers) {
@@ -19,7 +20,9 @@ function outerFor(lo, outers) {
 function tryCoord(c, w, outers) {
   if (w.hi > c.max) return { ok: false, reason: 'hot' };
   if (w.lo >= c.min) return { ok: true, coord: c, outer: null };
-  const outer = outerFor(w.lo, outers);
+  // 「合わせたい羽織り」が決めてあり、その羽織りで今日の最低気温に合うなら、それを優先する
+  const pair = outers.find((o) => o.id === c.outerId);
+  const outer = pair && pair.min <= w.lo && w.lo <= pair.max ? pair : outerFor(w.lo, outers);
   return outer ? { ok: true, coord: c, outer } : { ok: false, reason: 'cold' };
 }
 

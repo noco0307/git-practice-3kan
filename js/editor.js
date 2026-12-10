@@ -31,12 +31,23 @@ function picker(group, key, color) {
     `<input type="color" data-pick="${group}" value="${current}" aria-label="ほかの色を選ぶ"></label></div></fieldset>`;
 }
 
+// コーデに「合わせたい羽織り」を選ぶ欄。今のコーデにそれぞれの羽織りを重ねた絵を並べる
+function outerChoice(d, outers) {
+  const opt = (id, label, svg) =>
+    `<button type="button" class="shape" data-outer="${id}" aria-pressed="${(d.outerId || '') === id}" aria-label="${esc(label)}">` +
+    `${svg}<span>${esc(label)}</span></button>`;
+  return `<fieldset class="pick"><legend>合わせたい羽織り <small>寒い日に優先して提案します</small></legend><div class="shapes">` +
+    opt('', 'おまかせ', `<span class="omakase" aria-hidden="true">自動</span>`) +
+    outers.map((o) => opt(o.id, o.name, layersHTML(lookOf(d, o)))).join('') + `</div></fieldset>`;
+}
+
 // el: 編集画面を出す場所, item: 編集するもの(新しく作るときは null), kind: 'coords' か 'outers'
-export function openEditor(el, kind, item, { onSave, onCancel, onDelete }) {
+// outers: 登録してある羽織り(コーデの「合わせたい羽織り」の選択肢)
+export function openEditor(el, kind, item, { outers = [], onSave, onCancel, onDelete }) {
   const d = item
     ? { kind, ...structuredClone(item), nameTouched: item.name !== autoName({ kind, ...item }) }
     : kind === 'coords'
-      ? { kind, top: 'knit', topColor: '#f4f1ea', bottom: 'pants', bottomColor: '#2f4170', min: 10, max: 18, rainOk: false, nameTouched: false }
+      ? { kind, top: 'knit', topColor: '#f4f1ea', bottom: 'pants', bottomColor: '#2f4170', min: 10, max: 18, rainOk: false, outerId: null, nameTouched: false }
       : { kind, part: 'cardigan', color: '#9aa0a8', min: 12, max: 18, nameTouched: false };
   if (!d.nameTouched) d.name = autoName(d);
 
@@ -53,6 +64,7 @@ export function openEditor(el, kind, item, { onSave, onCancel, onDelete }) {
       `<span><input type="number" name="min" value="${d.min}" min="-30" max="40" aria-label="下限">℃〜` +
       `<input type="number" name="max" value="${d.max}" min="-30" max="40" aria-label="上限">℃</span></div>` +
       (kind === 'coords' ? `<label class="ed-row chk"><input type="checkbox" name="rainOk"${d.rainOk ? ' checked' : ''}> 雨の日OK</label>` : '') +
+      (kind === 'coords' && outers.length ? outerChoice(d, outers) : '') +
       `<div class="ed-btns"><button type="button" class="primary" data-ed="save">保存</button>` +
       `<button type="button" data-ed="cancel">やめる</button>` +
       (item ? `<button type="button" class="del" data-ed="delete">削除</button>` : '') + `</div></div>`;
@@ -67,7 +79,10 @@ export function openEditor(el, kind, item, { onSave, onCancel, onDelete }) {
   el.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.shape || b.dataset.color) {
+    if (b.dataset.outer !== undefined) {
+      d.outerId = b.dataset.outer || null;
+      draw();
+    } else if (b.dataset.shape || b.dataset.color) {
       const [group, value] = (b.dataset.shape || b.dataset.color).split(':');
       d[field(group)[b.dataset.shape ? 0 : 1]] = value;
       if (!d.nameTouched) d.name = autoName(d);
