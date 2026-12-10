@@ -129,3 +129,23 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 /* アバターとお手本は大きく:左の列を広げ、絵のまわりの余白を切って人物を拡大 */
 #avatar,#image{grid-template-columns:min(46%,190px) minmax(0,1fr)}
 #avatar .layers,#image .layers{aspect-ratio:104/198}
+/* お手本・アバターの右側の文字 */
+.info{display:flex;flex-direction:column;gap:8px;min-width:0}
+.big-temp{margin:0;font-size:44px;font-weight:800;line-height:1;letter-spacing:-1px}
+.big-temp small{font-size:20px;margin-left:2px}
+.info .badge{align-self:flex-start}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.tag-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.tag-list li{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700}
+.tag-list small{margin-left:auto;font-size:11px;font-weight:400;color:var(--sub)}
+.tip{margin:0;padding:8px 10px;border-radius:12px;background:var(--soft);font-size:13px;line-height:1.5;color:var(--sub)}
+.info-label{margin:0;font-size:12px;color:var(--sub)}
+.coord-name{margin:-6px 0 0;font-size:17px;font-weight:800;line-height:1.35}
+.coord-sub{margin:-4px 0 0;font-size:12px;color:var(--sub)}
+.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.timeline li{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;font-size:14px}
+.timeline li.now{background:var(--soft);box-shadow:inset 3px 0 0 var(--sky)}
+.timeline .t{font-weight:700;color:var(--sub);font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:4px;justify-self:end;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chip .dot{width:10px;height:10px}
+.chip.off{color:var(--sub);font-weight:400}
