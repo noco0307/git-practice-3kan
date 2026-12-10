@@ -9,7 +9,9 @@ import { makeComment, verdictLabel } from './comment.js';
 import { renderImage } from './images.js';
 import { renderAvatar, needsOuter } from './avatar.js';
 import { getCloset, renderClosetEditor } from './closet.js';
-import { getPosts, toggleLike, renderPosts, deletePost } from './community.js';
+import { getPosts, toggleLike, renderPosts, deletePost, NeedLogin } from './community.js';
+import { online, onAuthChange, currentUser } from './supa.js';
+import { renderAccount } from './account.js';
 import { openPostForm } from './post.js';
 import { spokenText, speak, canSpeak, sendLine } from './share.js';
 import { setupInstall } from './install.js';
@@ -68,7 +70,8 @@ function render() {
   const now = slots[S.time];
   if (now) renderImage($('image'), now.avg, SLOTS[S.time].label);
   renderAvatar($('avatar'), wearCoord, r.outer, slots, S.time);
-  if (now) getPosts(AREA.name, now.avg).then((posts) => renderPosts($('posts'), posts));
+  if (now) getPosts(AREA.name, now.avg).then((posts) => renderPosts($('posts'), posts))
+    .catch((err) => { $('posts').innerHTML = `<p class="empty">投稿を読み込めませんでした。${err.message}</p>`; });
   // 投稿画面を開いたときに最初に選んでおく服と気温
   S.postDefaults = { coordId: wearCoord?.id, outerId: r.outer && now && needsOuter(wearCoord, now.avg) ? r.outer.id : '', temp: now?.avg ?? day.avg };
 }
@@ -91,25 +94,52 @@ document.addEventListener('click', async (e) => {
   }
   // いいねを押したとき
   // 投稿する
-  if (e.target.closest('#postOpen') && S.postDefaults) {
+  if (e.target.closest('#postOpen') && S.postDefaults && online() && !currentUser()) {
+    askLogin(new NeedLogin());
+  } else if (e.target.closest('#postOpen') && S.postDefaults) {
     $('postOpen').hidden = true;
     openPostForm($('postForm'), {
       closet: getCloset(), area: AREA.name, ...S.postDefaults,
       onDone: () => { $('postOpen').hidden = false; render(); },
+      onError: (err) => askLogin(err),
     });
   }
   // 自分の投稿を削除する
   const dp = e.target.closest('[data-delpost]');
   if (dp && confirm('この投稿を削除しますか?')) {
-    await deletePost(dp.dataset.delpost);
-    render();
+    try {
+      await deletePost(dp.dataset.delpost);
+      render();
+    } catch (err) {
+      askLogin(err);
+    }
   }
   const l = e.target.closest('[data-like]');
   if (l) {
-    await toggleLike(l.dataset.like);
-    render();
+    try {
+      await toggleLike(l.dataset.like);
+      render();
+    } catch (err) {
+      askLogin(err);
+    }
   }
 });
+
+// ログインが必要なとき(またはエラーのとき)は、アカウントの欄を開いて知らせる
+function askLogin(err) {
+  const box = $('accountBox');
+  box.open = true;
+  const msg = err instanceof NeedLogin ? '投稿といいねには、ログインが必要です' : err.message;
+  renderAccount($('account'), render, msg);
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// 「みんなの服装」の下の説明文(ログイン版か仮版か)
+function postNote() {
+  $('postNote').textContent = online()
+    ? `※${AREA.name}の投稿だけを表示しています。` + (currentUser() ? '' : '投稿といいねは、ログインするとできます。')
+    : '※仮版のため、ほかの人の投稿はサンプルです。あなたの投稿は、このスマホの中にだけ保存されます。';
+}
 
 async function start() {
   $('place').textContent = AREA.name;
@@ -126,6 +156,10 @@ async function start() {
     render();
   });
   renderClosetEditor($('closet'), render);
+  // ログイン・ログアウトしたら、投稿一覧(自分の投稿・いいね)を描き直す
+  renderAccount($('account'), render);
+  postNote();
+  onAuthChange(() => { postNote(); render(); });
   render();
   try {
     S.hours = await getWeather();

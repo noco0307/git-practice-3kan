@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="style.css">
 <!-- 速さのための工夫:天気のサーバーに先につないでおく / JSファイルを一度にまとめて読み込む -->
 <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="preconnect" href="https://roxymrcusugjfmzvprtr.supabase.co" crossorigin>
 <script type="module" src="js/main.js"></script>
 <link rel="modulepreload" href="js/config.js">
 <link rel="modulepreload" href="js/storage.js">
@@ -30,6 +31,8 @@
 <link rel="modulepreload" href="js/editor.js">
 <link rel="modulepreload" href="js/community.js">
 <link rel="modulepreload" href="js/post.js">
+<link rel="modulepreload" href="js/supa.js">
+<link rel="modulepreload" href="js/account.js">
 <link rel="modulepreload" href="js/share.js">
 <link rel="modulepreload" href="js/install.js">
 </head>
@@ -82,11 +85,17 @@
     <button type="button" class="post-open" id="postOpen">＋ 今日の服装を投稿する</button>
     <div id="postForm" hidden></div>
     <div class="posts" id="posts"></div>
-    <p class="note">※仮版のため、ほかの人の投稿はサンプルです。あなたの投稿は、このスマホの中にだけ保存されます。</p>
+    <p class="note" id="postNote"></p>
   </section>
 
   <!-- ホーム画面に追加の案内(install.js) -->
   <p class="install" id="install" hidden></p>
+
+  <!-- アカウント:ログイン・新規登録・年代(account.js / supa.js) -->
+  <details class="sec card account" id="accountBox">
+    <summary>アカウント(ログイン・新規登録)</summary>
+    <div id="account"></div>
+  </details>
 
   <!-- ⑤ コーデと羽織りの登録(closet.js) -->
   <details class="sec card closet">

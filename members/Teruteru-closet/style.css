@@ -168,3 +168,17 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .post-btns{display:flex;gap:6px;align-items:center;margin-top:6px}
 .post-btns .like{margin-top:0}
 .post-del{min-height:40px;border:1px solid var(--line);background:none;border-radius:999px;padding:0 12px;color:var(--hot);font-size:12px;cursor:pointer}
+/* アカウント(ログイン・新規登録) */
+.account summary{font-weight:700;cursor:pointer;min-height:32px}
+.acc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--soft);margin-top:8px}
+.acc-tabs button{min-height:40px;border:0;border-radius:9px;background:none;color:var(--sub);font-weight:700;cursor:pointer}
+.acc-tabs button[aria-pressed=true]{background:var(--card);color:var(--sky);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.acc-form,.acc-in{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.acc-form label,.acc-in label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--sub)}
+.account input,.account select{min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:0 10px;font:inherit;font-size:16px}
+.account button[type=submit]{min-height:46px;border:0;border-radius:10px;background:var(--sky);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.account button:disabled{opacity:.6}
+.acc-in p{margin:0}
+.acc-in small{display:block;color:var(--sub);font-size:12px}
+.acc-sub{min-height:40px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--sub);cursor:pointer}
+.acc-msg{margin:0;padding:8px 10px;border-radius:10px;background:var(--soft);color:var(--ink);font-size:13px}

@@ -11,3 +11,11 @@ export const SLOTS = [
   { key: 'noon', label: '昼', from: 12, to: 16 },
   { key: 'night', label: '夜', from: 18, to: 22 },
 ];
+
+// Supabase(ログインと「みんなの服装」の保存先)。
+// anonKey には Supabase の Settings → API にある「anon public」の鍵を貼る(公開してよい鍵)。
+// ⚠️ service_role の鍵は絶対に貼らないこと。anonKey が空のあいだは、ログインなしの仮版(このスマホだけに保存)で動く。
+export const SUPABASE = {
+  url: 'https://roxymrcusugjfmzvprtr.supabase.co',
+  anonKey: '',
+};

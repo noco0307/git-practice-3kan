@@ -37,6 +37,9 @@ HTML・CSS・JavaScriptだけで作っています(ライブラリなし・ビ�
 | `js/avatar.js` | 主要機能③ アバター |
 | `js/community.js` | 主要機能② みんなの服装といいね |
 | `js/post.js` | 「今日の服装を投稿する」の入力画面 |
+| `js/supa.js` | Supabase とのやりとり(ログイン・データの読み書き) |
+| `js/account.js` | ログイン・新規登録・年代の画面 |
+| `supabase.sql` | Supabase に作る表と守りの設定(SQL Editor で実行) |
 | `js/share.js` | 読み上げ・LINEで送る |
 | `js/install.js` | ホーム画面に追加の案内 |
 | `manifest.webmanifest`・`icon*` | ホーム画面に追加したときの名前とアイコン |
@@ -59,3 +62,11 @@ VS Code の拡張機能「Live Server」で `index.html` を開くか、この�
 python -m http.server 8123
 ```
 その後、ブラウザで http://localhost:8123 を開きます。
+
+## ログイン機能(Supabase)を使うには
+1. Supabase の SQL Editor で `supabase.sql` を全部貼って Run する
+2. Supabase の Settings → API にある「anon public」の鍵を、`js/config.js` の `anonKey` に貼る(service_role の鍵は貼らない)
+3. 試すあいだは、Authentication → Sign In / Providers → Email の「Confirm email」をオフにすると、確認メールなしですぐログインできる
+4. 顧客と投稿の集計は、SQL Editor で `select * from public.stats_by_area_age order by area, age_group;` を実行すると見られる
+
+`anonKey` が空のあいだは、ログインなしの仮版(このスマホの中だけに保存)で動く。

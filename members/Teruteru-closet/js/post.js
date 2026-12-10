@@ -3,12 +3,13 @@
 import { load, save } from './storage.js';
 import { layersHTML, lookOf } from './parts.js';
 import { addPost } from './community.js';
+import { online } from './supa.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // el: 入力画面を出す場所, closet: 登録したコーデと羽織り, coordId・outerId: 最初に選んでおくもの,
 // temp: 今の時間帯の気温, area: 地域, onDone(): 投稿・キャンセルのあと
-export function openPostForm(el, { closet, coordId, outerId, temp, area, onDone }) {
+export function openPostForm(el, { closet, coordId, outerId, temp, area, onDone, onError }) {
   const d = { coordId: coordId || closet.coords[0]?.id, outerId: outerId || '', temp, who: load('who', ''), note: '' };
   if (!d.coordId) {
     el.innerHTML = '<p class="empty">先に下の「コーデと羽織りを登録・編集する」でコーデを登録してください。</p>';
@@ -26,7 +27,8 @@ export function openPostForm(el, { closet, coordId, outerId, temp, area, onDone 
     `<label>コーデ<select name="coordId">${opt(closet.coords, d.coordId)}</select></label>` +
     `<label>羽織り<select name="outerId"><option value="">なし</option>${opt(closet.outers, d.outerId)}</select></label>` +
     `<label>その日の気温<span class="pf-temp"><input name="temp" type="number" inputmode="numeric" min="-30" max="45" value="${d.temp}" required>℃</span></label>` +
-    `<label>名前<input name="who" maxlength="10" placeholder="例:大学2年" value="${esc(d.who)}" required></label>` +
+    // ログイン版では名前の代わりに年代が出るので、名前の入力はなし
+    (online() ? '' : `<label>名前<input name="who" maxlength="10" placeholder="例:大学2年" value="${esc(d.who)}" required></label>`) +
     `</div>` +
     `<label class="pf-note">ひとこと<textarea name="note" maxlength="60" rows="2" placeholder="例:昼は暑くてコートを手に持ってた"></textarea><small><span id="pfCount">0</span>/60</small></label>` +
     `<div class="ed-btns"><button type="submit">投稿する</button><button type="button" class="pf-cancel">やめる</button></div>` +
@@ -43,9 +45,16 @@ export function openPostForm(el, { closet, coordId, outerId, temp, area, onDone 
   form.onsubmit = async (e) => {
     e.preventDefault();
     const who = d.who.trim();
-    save('who', who); // 名前は次回のために覚えておく
-    await addPost({ area, who, temp: Math.round(Number(d.temp)), look: look(), note: d.note.trim() });
-    close();
+    if (!online()) save('who', who); // 名前は次回のために覚えておく
+    const btn = form.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      await addPost({ area, who, temp: Math.round(Number(d.temp)), look: look(), note: d.note.trim() });
+      close();
+    } catch (err) {
+      btn.disabled = false;
+      if (onError) onError(err);
+    }
   };
   form.querySelector('.pf-cancel').onclick = close;
 

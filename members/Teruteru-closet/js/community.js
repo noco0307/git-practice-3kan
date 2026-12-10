@@ -1,8 +1,11 @@
 // 主要機能②:同じ地域のみんなの服装(いいね数順)
-// ※仮版はサンプルデータ+自分の投稿(このスマホの中にだけ保存)。
-//   みんなで見られるようにするときは getPosts・toggleLike・addPost・deletePost の中身だけを
-//   サーバー(例:Cloudflare D1)とのやりとりに差し替える。画面側は変えなくてよい。
+// Supabase の鍵があれば、ログインした人の投稿・いいねを Supabase に保存して、みんなで見られる。
+// 鍵がないあいだは仮版(サンプル+自分の投稿をこのスマホの中にだけ保存)で動く。
 import { load, save } from './storage.js';
+import { online, call, currentUser } from './supa.js';
+
+// ログインが必要なときに出すエラー(画面側で受け取って、ログイン画面に案内する)
+export class NeedLogin extends Error {}
 import { layersHTML, lookNames } from './parts.js';
 
 const SAMPLE_POSTS = [
@@ -23,17 +26,33 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 // 投稿する。post = { area, who, temp, look, note }
 export async function addPost(post) {
+  if (online()) {
+    if (!currentUser()) throw new NeedLogin();
+    const { area, temp, look, note } = post;
+    await call('/rest/v1/posts', { method: 'POST', body: { area, temp, look, note }, prefer: 'return=minimal' });
+    return;
+  }
   mine = [{ ...post, id: 'my' + Date.now(), likes: 0, at: Date.now() }, ...mine];
   save('myposts', mine);
 }
 
 export async function deletePost(id) {
+  if (online()) {
+    await call(`/rest/v1/posts?id=eq.${Number(id)}`, { method: 'DELETE', prefer: 'return=minimal' });
+    return;
+  }
   mine = mine.filter((p) => p.id !== id);
   save('myposts', mine);
 }
 
 // area の投稿のうち、temp に近い(±range℃)気温の日のものを、いいね数の多い順に返す
 export async function getPosts(area, temp, range = 6) {
+  if (online()) {
+    const q = new URLSearchParams({ select: '*', area: 'eq.' + area, order: 'likes.desc,created_at.desc', limit: '20' });
+    q.append('temp', 'gte.' + (temp - range));
+    q.append('temp', 'lte.' + (temp + range));
+    return call('/rest/v1/posts_with_likes?' + q);
+  }
   return [...mine.map((p) => ({ ...p, mine: true })), ...SAMPLE_POSTS]
     .filter((p) => p.area === area && Math.abs(p.temp - temp) <= range)
     .map((p) => ({ ...p, likes: p.likes + (liked[p.id] ? 1 : 0), liked: !!liked[p.id] }))
@@ -41,6 +60,11 @@ export async function getPosts(area, temp, range = 6) {
 }
 
 export async function toggleLike(id) {
+  if (online()) {
+    if (!currentUser()) throw new NeedLogin();
+    await call('/rest/v1/rpc/toggle_like', { method: 'POST', body: { p_post: Number(id) } });
+    return;
+  }
   liked = { ...liked, [id]: !liked[id] };
   save('liked', liked);
 }
