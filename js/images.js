@@ -15,7 +15,7 @@ export const bandOf = (temp) => BANDS.find((b) => temp >= b.min);
 
 export function renderImage(el, temp, slotLabel) {
   const b = bandOf(temp);
-  el.innerHTML = layersHTML(b.look, `${slotLabel}${temp}℃のお手本コーデ`) +
+  el.innerHTML = layersHTML(b.look, `${slotLabel}${temp}℃のお手本コーデ`, '28 14 104 198') +
     `<div><span class="badge" style="background:${b.color}">${temp}℃・${b.name}</span>` +
     `<ul class="items">${lookNames(b.look).map((n) => `<li>${n}</li>`).join('')}</ul></div>`;
 }
