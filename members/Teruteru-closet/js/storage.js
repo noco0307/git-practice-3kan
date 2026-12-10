@@ -1,10 +1,11 @@
 // ブラウザの中にデータを保存する係(localStorage という仕組みを使う)。
 // あとでサーバー保存に変えるときは、このファイルだけ差し替えればよい。
-const PREFIX = 'kionfuku:';
+const PREFIX = 'teruteru-closet:';
+const OLD_PREFIX = 'kionfuku:'; // 前の名前(キオンフク)のときに保存したデータも読めるようにする
 
 export function load(key, fallback) {
   try {
-    const text = localStorage.getItem(PREFIX + key);
+    const text = localStorage.getItem(PREFIX + key) ?? localStorage.getItem(OLD_PREFIX + key);
     return text === null ? fallback : JSON.parse(text);
   } catch {
     return fallback;

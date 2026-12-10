@@ -26,6 +26,6 @@ export const canSpeak = () => 'speechSynthesis' in window;
 
 // LINEで送る(自分あてや友だちに)。LINEの「送る」画面が開き、文が入った状態になる
 export function sendLine(text) {
-  const body = `【キオンフク】\n${text}\n${location.href.split('#')[0]}`;
+  const body = `【てるてるクローゼット】\n${text}\n${location.href.split('#')[0]}`;
   window.open('https://line.me/R/share?text=' + encodeURIComponent(body), '_blank', 'noopener');
 }
