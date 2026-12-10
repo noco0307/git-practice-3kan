@@ -1,15 +1,12 @@
 // コーデ・羽織りの「形と色を選ぶ」編集画面。選ぶたびにアバターがすぐ着替わる。
 // closet.js から呼ばれる。保存・削除はここではせず、結果を onSave / onDelete で返す。
-import { PARTS, PALETTE, layersHTML, colorName, lookOf } from './parts.js';
+import { PARTS, PALETTE, layersHTML, colorName, lookOf, UNDER } from './parts.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // 形のボタンに描く絵の切り抜き範囲(SVGの viewBox)
 const CROP = { top: '34 56 92 84', bottom: '46 118 68 84', outer: '34 62 92 132' };
 const GROUP_LABEL = { top: 'トップス', bottom: 'ボトムス', outer: '羽織り' };
-
-// 羽織りの見本で、中に着せておく服
-const UNDER = { top: 'blouse', topColor: '#f4f1ea', bottom: 'pants', bottomColor: '#9aa0a8' };
 
 // 自動で付ける名前(例:白のニット＋紺のパンツ)
 function autoName(d) {

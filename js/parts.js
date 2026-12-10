@@ -111,6 +111,9 @@ export function lookNames(look) {
     name('outer', look.outer, look.outerColor), ...(look.acc || []).map((a) => name('acc', a))].filter(Boolean);
 }
 
+// 羽織りだけを見せるときに、中に着せておく服
+export const UNDER = { top: 'blouse', topColor: '#f4f1ea', bottom: 'pants', bottomColor: '#cfd6e0' };
+
 // 登録したコーデと羽織りから、アバター用の look を作る
 export const lookOf = (coord, outer = null) => ({
   top: coord.top, topColor: coord.topColor, bottom: coord.bottom, bottomColor: coord.bottomColor,

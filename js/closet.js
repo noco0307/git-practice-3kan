@@ -2,7 +2,7 @@
 // コーデ = トップス+ボトムスの組み合わせ。min〜max は「これ1枚でちょうどいい気温」。
 // 羽織り = カーディガンやコートなど。min〜max は「これを羽織ってちょうどいい気温」。
 import { load, save } from './storage.js';
-import { PARTS } from './parts.js';
+import { PARTS, layersHTML, lookOf, UNDER } from './parts.js';
 import { openEditor } from './editor.js';
 
 const SAMPLE = {
@@ -38,38 +38,37 @@ export function saveCloset(next) {
   save('closet', closet);
 }
 
-// ───── ここから登録画面 ─────
+
+// ───── ここから登録画面(登録したものをアバターのカードで並べる) ─────
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-const rangeInputs = (item) =>
-  `<label class="num"><input type="number" name="min" value="${item.min}" min="-30" max="40" aria-label="${esc(item.name)}の下限">℃</label>〜` +
-  `<label class="num"><input type="number" name="max" value="${item.max}" min="-30" max="40" aria-label="${esc(item.name)}の上限">℃</label>`;
-
-function row(kind, item) {
-  const extra = kind === 'coords'
-    ? `<label class="chk"><input type="checkbox" name="rainOk"${item.rainOk ? ' checked' : ''}>雨OK</label>`
-    : '';
-  return `<li class="row" data-kind="${kind}" data-id="${item.id}"><b>${esc(item.name)}</b>` +
-    `<span class="row-ctl">${rangeInputs(item)}${extra}` +
-    `<button type="button" class="del" data-del aria-label="${esc(item.name)}を削除">削除</button></span></li>`;
+// 1枚のカード(押すと編集画面が開く)
+function card(kind, item) {
+  const look = kind === 'coords' ? lookOf(item) : lookOf(UNDER, item);
+  return `<button type="button" class="item-card" data-edit="${kind}:${item.id}" aria-label="${esc(item.name)}を編集">` +
+    layersHTML(look) +
+    `<span class="ic-name">${esc(item.name)}</span>` +
+    `<span class="ic-temp">${item.min}〜${item.max}℃${kind === 'coords' && item.rainOk ? ' ☔OK' : ''}</span></button>`;
 }
 
 // el にコーデと羽織りの登録画面を作る。変更があるたびに onChange() を呼ぶ
 export function renderClosetEditor(el, onChange) {
   const draw = () => {
     el.innerHTML =
-      `<h3>コーデ <small>これ1枚でちょうどいい気温</small></h3><ul class="rows">${closet.coords.map((c) => row('coords', c)).join('')}</ul>` +
-      `<button type="button" class="add-btn" data-new="coords">＋ コーデを追加</button>` +
-      `<h3>羽織り <small>これを羽織ってちょうどいい気温</small></h3><ul class="rows">${closet.outers.map((o) => row('outers', o)).join('')}</ul>` +
-      `<button type="button" class="add-btn" data-new="outers">＋ 羽織りを追加</button>` +
+      `<h3>コーデ <small>これ1枚でちょうどいい気温</small></h3>` +
+      `<div class="cards">${closet.coords.map((c) => card('coords', c)).join('')}` +
+      `<button type="button" class="item-card add-card" data-new="coords">＋<span>コーデを追加</span></button></div>` +
+      `<h3>羽織り <small>これを羽織ってちょうどいい気温</small></h3>` +
+      `<div class="cards">${closet.outers.map((o) => card('outers', o)).join('')}` +
+      `<button type="button" class="item-card add-card" data-new="outers">＋<span>羽織りを追加</span></button></div>` +
+      `<p class="note">カードを押すと、形・色・気温を変えたり削除したりできます。</p>` +
       `<button type="button" class="reset" data-reset>サンプルに戻す</button>`;
   };
   const commit = () => { saveCloset(closet); onChange(); };
 
   // 形と色を選ぶ編集画面を開く(item が null なら新しく追加)
   const edit = (kind, item) => {
-    el.onclick = el.oninput = el.onchange = null;
     openEditor(el, kind, item, {
       onSave: (saved) => {
         if (item) closet[kind] = closet[kind].map((x) => (x.id === item.id ? { ...saved, id: item.id } : x));
@@ -85,43 +84,34 @@ export function renderClosetEditor(el, onChange) {
       },
     });
   };
-  // 編集画面から一覧に戻る
+
+  // 一覧に戻る
   const back = (changed) => {
     el.onclick = el.oninput = el.onchange = null;
     if (changed) commit();
     draw();
+    el.addEventListener('click', onListClick);
+    el.closest('details')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
 
-  // 適温・雨OKを変えたとき
-  el.addEventListener('change', (e) => {
-    const r = e.target.closest('.row');
-    if (!r) return;
-    const item = closet[r.dataset.kind].find((x) => x.id === r.dataset.id);
-    const f = e.target;
-    if (f.name === 'rainOk') item.rainOk = f.checked;
-    else if (f.value !== '') item[f.name] = Number(f.value);
-    if (item.min > item.max) [item.min, item.max] = [item.max, item.min]; // 逆に入れても大丈夫にする
-    commit();
-    draw();
-  });
-
-  // 追加・削除・サンプルに戻す
-  el.addEventListener('click', (e) => {
-    if (!el.querySelector('.rows')) return; // 編集画面を開いている間は何もしない
+  // 一覧で押したとき:追加・編集・サンプルに戻す
+  function onListClick(e) {
     const add = e.target.closest('[data-new]');
+    const ed = e.target.closest('[data-edit]');
+    if (!add && !ed && !e.target.closest('[data-reset]')) return;
+    el.removeEventListener('click', onListClick); // 編集画面の間は一覧の操作を止める
     if (add) return edit(add.dataset.new, null);
-    if (e.target.closest('[data-del]')) {
-      const r = e.target.closest('.row');
-      const list = closet[r.dataset.kind];
-      if (r.dataset.kind === 'coords' && list.length === 1) return alert('コーデは1つ以上残してください');
-      closet[r.dataset.kind] = list.filter((x) => x.id !== r.dataset.id);
-    } else if (e.target.closest('[data-reset]')) {
-      if (!confirm('登録したコーデと羽織りをサンプルに戻しますか?')) return;
+    if (ed) {
+      const [kind, id] = ed.dataset.edit.split(':');
+      return edit(kind, closet[kind].find((x) => x.id === id));
+    }
+    if (confirm('登録したコーデと羽織りをサンプルに戻しますか?')) {
       closet = structuredClone(SAMPLE);
-    } else return;
-    commit();
-    draw();
-  });
+      commit();
+    }
+    back(false);
+  }
 
   draw();
+  el.addEventListener('click', onListClick);
 }
