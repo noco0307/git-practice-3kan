@@ -126,3 +126,6 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .chart{touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .chart .knob{cursor:ew-resize}
 .chart.dragging{cursor:grabbing}
+/* アバターは大きく:左の列を広げ、絵のまわりの余白を切って人物を拡大 */
+#avatar{grid-template-columns:min(46%,190px) minmax(0,1fr)}
+#avatar .layers{aspect-ratio:104/198}

@@ -194,8 +194,9 @@ const part = (group, key, color) => {
 
 // 体 → ボトムス → トップス → 羽織り → 小物 の順に重ねた絵(SVG)を返す
 // look = { top:'knit', topColor:'#..', bottom:'pants', bottomColor:'#..', outer:'coat', outerColor:'#..', acc:['muffler'] }
-export function layersHTML(look, label = '') {
-  return `<svg class="layers" viewBox="0 0 160 212" role="img" aria-label="${label}">` +
+// view を指定すると、絵の一部を拡大して見せられる(アバターを大きく見せるときに使う)
+export function layersHTML(look, label = '', view = '0 0 160 212') {
+  return `<svg class="layers" viewBox="${view}" role="img" aria-label="${label}">` +
     BODY + part('bottom', look.bottom, look.bottomColor) + part('top', look.top, look.topColor) +
     part('outer', look.outer, look.outerColor) + (look.acc || []).map((a) => part('acc', a)).join('') +
     '</svg>';

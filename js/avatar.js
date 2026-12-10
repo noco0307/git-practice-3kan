@@ -15,7 +15,7 @@ export function renderAvatar(el, coord, outer, slots, current) {
     const on = outer && needsOuter(coord, slots[i].avg);
     return `<li${i === current ? ' class="now"' : ''}><b>${s.label}</b> ${on ? outer.name + 'を着る' : '羽織りなし'}</li>`;
   }).join('');
-  el.innerHTML = layersHTML(look, `${SLOTS[current].label}のあなたのアバター`) +
+  el.innerHTML = layersHTML(look, `${SLOTS[current].label}のあなたのアバター`, '28 14 104 198') +
     `<div><span class="badge" style="background:var(--sky)">${coord.name}</span>` +
     `<ul class="items">${plan}</ul></div>`;
 }
