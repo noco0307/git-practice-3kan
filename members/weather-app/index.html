@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>寒暖差アバタークローゼット</title>
+<style>
+:root{--primary:#0284c7;--primary-light:#e0f2fe;--accent:#f59e0b;--pink:#ec4899;--text:#1e293b;--sub:#64748b;--border:#e2e8f0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:linear-gradient(180deg,#bae6fd,#f0f9ff);color:var(--text);min-height:100vh;display:flex;justify-content:center;padding:18px 12px}
+.app{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border-radius:22px;box-shadow:0 8px 24px rgba(2,132,199,.12);padding:18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+h1{font-size:1.12rem;color:var(--primary);display:flex;align-items:center;gap:6px}
+h2{font-size:.98rem;color:var(--text);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+button{border:none;cursor:pointer;font:inherit;font-weight:700;transition:transform .1s,opacity .15s}
+button:active{transform:scale(.97)}
+
+/* タブ・地域選択 */
+.tabs{display:flex;background:#f1f5f9;border-radius:12px;padding:4px}
+.tab{background:transparent;padding:6px 10px;border-radius:8px;font-size:.78rem;color:var(--sub)}
+.tab.active{background:#fff;color:var(--primary);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.loc-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.loc-row select{flex:1;font:inherit;font-weight:700;padding:8px 12px;border-radius:12px;border:2px solid var(--border);background:#f8fafc;color:var(--text)}
+
+/* 気温・寒暖差サマリー */
+.weather-summary{background:#fffbeb;border:2px solid #fde68a;border-radius:16px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.diff-label{font-size:.76rem;font-weight:700;color:#b45309}
+.diff-value{font-size:1.45rem;font-weight:900;color:#d97706}
+.temp-range{font-size:.88rem;font-weight:700;text-align:right}
+.temp-sub{font-size:.75rem;color:var(--sub);margin-top:2px}
+.comment-box{background:#f8fafc;border-left:4px solid var(--primary);border-radius:10px;padding:10px 12px;font-size:.86rem;line-height:1.5;font-weight:600}
+
+/* 時間帯別切替ボタン */
+.time-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.time-btn{background:#f1f5f9;color:var(--sub);padding:10px 6px;border-radius:14px;font-size:.82rem;border:2px solid transparent}
+.time-btn.active{background:var(--primary-light);color:var(--primary);border-color:var(--primary)}
+.time-btn span{display:block;font-size:.95rem;font-weight:800;margin-top:2px}
+
+/* アバター＆アイテム詳細の横並びエリア */
+.coord-layout{display:grid;grid-template-columns:135px 1fr;gap:12px;align-items:center}
+.stage{background:linear-gradient(180deg,#7dd3fc 0%,#bae6fd 72%,#4ade80 72%,#22c55e 100%);border-radius:16px;padding:14px 6px 10px;display:flex;flex-direction:column;align-items:center;border:2px solid var(--border)}
+.avatar{width:110px;height:150px}
+.outfit-tag{margin-top:6px;background:rgba(15,23,42,.78);color:#fff;font-size:.68rem;font-weight:700;padding:3px 8px;border-radius:999px;text-align:center}
+
+.items-box{display:flex;flex-direction:column;gap:8px}
+.outfit-title{font-size:.95rem;font-weight:800;color:var(--primary);margin-bottom:2px}
+.item-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+.item-list li{background:#f8fafc;border-radius:10px;padding:6px 10px;font-size:.8rem;display:flex;flex-direction:column}
+.item-cat{font-size:.68rem;font-weight:800;color:var(--sub)}
+.item-val{font-weight:700;color:var(--text)}
+
+/* アクション・いいねボタン */
+.like-row{margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.like-hint{font-size:.75rem;color:var(--sub);font-weight:600}
+.btn-like{background:#fdf2f8;color:var(--pink);border:1.5px solid #fbcfe8;padding:7px 14px;border-radius:999px;font-size:.8rem}
+.btn-like.liked{background:var(--pink);color:#fff;border-color:var(--pink)}
+
+.actions{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;border-radius:12px;padding:11px;font-size:.84rem;background:#e2e8f0;color:var(--text)}
+.btn-voice{background:var(--primary);color:#fff}
+
+/* みんなのリアルコーデ投稿欄 */
+.feed-desc{font-size:.78rem;color:var(--sub);line-height:1.45;margin-bottom:10px}
+.post-form{display:flex;gap:6px;margin-bottom:12px}
+.post-form input{flex:1;font:inherit;font-size:.82rem;padding:9px 12px;border-radius:12px;border:2px solid var(--border)}
+.post-form button{background:var(--primary);color:#fff;padding:0 14px;border-radius:12px;font-size:.82rem;white-space:nowrap}
+.post-list{display:flex;flex-direction:column;gap:8px}
+.post-item{background:#f8fafc;border-radius:12px;padding:10px 12px;font-size:.82rem;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.post-meta{font-size:.7rem;color:var(--sub);margin-bottom:2px}
+.post-like{background:#fff;border:1px solid var(--border);padding:4px 9px;border-radius:999px;font-size:.74rem;color:var(--pink)}
+.empty-msg{text-align:center;font-size:.8rem;color:var(--sub);padding:14px 0}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- カード1：天気と寒暖差 -->
+  <section class="card">
+    <header>
+      <h1>☀️ 寒暖差クローゼット</h1>
+      <div class="tabs">
+        <button class="tab active" id="tab-today" onclick="switchDay(0)">今日</button>
+        <button class="tab" id="tab-tomorrow" onclick="switchDay(1)">明日(夜チェック)</button>
+      </div>
+    </header>
+
+    <div class="loc-row">
+      <span>📍</span>
+      <select id="city" aria-label="地点を選ぶ" onchange="pickCity()"></select>
+    </div>
+
+    <div class="weather-summary">
+      <div>
+        <div class="diff-label">1日の寒暖差</div>
+        <div class="diff-value" id="diff-val">--℃</div>
+      </div>
+      <div>
+        <div class="temp-range" id="temp-range">最高 --℃ / 最低 --℃</div>
+        <div class="temp-sub" id="place-sub">東京都</div>
+      </div>
+    </div>
+
+    <div class="comment-box" id="comment-text">天気データを取得しています...</div>
+  </section>
+
+  <!-- カード2：時間帯別おすすめコーデ＆アバター -->
+  <section class="card">
+    <h2>
+      <span>👕 時間帯別おすすめコーデ</span>
+      <span style="font-size:.74rem;color:var(--sub);font-weight:600">タップで切替</span>
+    </h2>
+
+    <div class="time-tabs">
+      <button class="time-btn active" id="slot-0" onclick="selectSlot(0)">🌅 朝 7時<span id="temp-slot-0">--℃</span></button>
+      <button class="time-btn" id="slot-1" onclick="selectSlot(1)">☀️ 昼 13時<span id="temp-slot-1">--℃</span></button>
+      <button class="time-btn" id="slot-2" onclick="selectSlot(2)">🌙 夜 21時<span id="temp-slot-2">--℃</span></button>
+    </div>
+
+    <div class="coord-layout">
+      <div class="stage">
+        <svg class="avatar" viewBox="0 0 16 22" role="img" aria-label="服を着たかわいいアバター">
+          <circle cx="8" cy="5.6" r="5.4" fill="#8b5a3c"/>
+          <circle cx="8" cy="6" r="4.4" fill="#ffe0c7"/>
+          <path fill="#8b5a3c" d="M3.4 5.6Q4 1.2 8 1.2T12.6 5.6Q10 5 9 3.4Q7 5.6 3.4 5.6z"/>
+          <g fill="#3b2a25"><ellipse cx="6.2" cy="6.6" rx=".55" ry=".75"/><ellipse cx="9.8" cy="6.6" rx=".55" ry=".75"/></g>
+          <g fill="#fff"><circle cx="6.4" cy="6.3" r=".22"/><circle cx="10" cy="6.3" r=".22"/></g>
+          <g fill="#ff9aa8" opacity=".7"><ellipse cx="4.9" cy="7.9" rx=".8" ry=".5"/><ellipse cx="11.1" cy="7.9" rx=".8" ry=".5"/></g>
+          <path d="M7 8.2Q8 9.2 9 8.2" fill="none" stroke="#a8574a" stroke-width=".35" stroke-linecap="round"/>
+          <g fill="#ffe0c7"><rect x="2.4" y="10.4" width="1.8" height="6" rx=".9"/><rect x="11.8" y="10.4" width="1.8" height="6" rx=".9"/></g>
+          <rect id="torso" x="4" y="10.2" width="8" height="7" rx="2" fill="#1e293b"/>
+          <rect class="sleeve" x="2.3" y="10.5" width="2" height="5" rx="1" fill="#1e293b"/>
+          <rect class="sleeve" x="11.7" y="10.5" width="2" height="5" rx="1" fill="#1e293b"/>
+          <rect id="inner" x="7" y="10.4" width="2" height="6.6" rx=".6" fill="#fff" style="display:none"/>
+          <g id="scarf" style="display:none" fill="#facc15"><rect x="4.4" y="9.8" width="7.2" height="1.9" rx=".9"/><rect x="9" y="10.8" width="1.8" height="3.6" rx=".6"/></g>
+          <g fill="#64748b"><rect x="5" y="16.5" width="2.6" height="4" rx=".7"/><rect x="8.4" y="16.5" width="2.6" height="4" rx=".7"/></g>
+          <g fill="#7c4a2d"><ellipse cx="6" cy="20.7" rx="1.8" ry="1"/><ellipse cx="10" cy="20.7" rx="1.8" ry="1"/></g>
+        </svg>
+        <div class="outfit-tag" id="slot-badge">朝のコーデ</div>
+      </div>
+
+      <div class="items-box">
+        <div class="outfit-title" id="outfit-title">読み込み中...</div>
+        <ul class="item-list">
+          <li><span class="item-cat">アウター</span><span class="item-val" id="item-outer">--</span></li>
+          <li><span class="item-cat">トップス</span><span class="item-val" id="item-tops">--</span></li>
+          <li><span class="item-cat">ボトムス</span><span class="item-val" id="item-bottoms">--</span></li>
+          <li><span class="item-cat">小物・対策</span><span class="item-val" id="item-goods">--</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="like-row">
+      <span class="like-hint">今日の服装選びに役立ちましたか？</span>
+      <button class="btn-like" id="like-btn" onclick="toggleLike()">♡ 参考になった！ <span id="like-count">0</span></button>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-voice" onclick="speakAdvice()">🔊 音声で聞く</button>
+      <button class="btn" onclick="cycleDemoOutfit()">🎲 気温テスト</button>
+    </div>
+  </section>
+
+  <!-- カード3：みんなのリアルコーデ -->
+  <section class="card">
+    <h2>💬 みんなのリアルコーデ（<span id="feed-city">東京</span>）</h2>
+    <p class="feed-desc">同じエリアの人の服装メモを参考にできます。自分の今日のコーデもシェアしよう！</p>
+    <form class="post-form" onsubmit="addPost(event)">
+      <input type="text" id="post-input" placeholder="例：朝は冷えるのでマフラー巻きました！" maxlength="60" required>
+      <button type="submit">投稿</button>
+    </form>
+    <div class="post-list" id="post-list"></div>
+  </section>
+
+</div>
+
+<script>
+let weatherData=null, currentDay=0, currentSlot=0, speech="", demo=-1;
+let slotTemps=[8, 14, 9];
+const $=id=>document.getElementById(id);
+
+const cities={
+  "東京":[35.69,139.69],"札幌":[43.06,141.35],"仙台":[38.27,140.87],
+  "新潟":[37.92,139.04],"横浜":[35.44,139.64],"名古屋":[35.18,136.91],
+  "京都":[35.01,135.77],"大阪":[34.69,135.50],"広島":[34.39,132.46],
+  "高松":[34.34,134.05],"福岡":[33.59,130.40],"那覇":[26.21,127.68]
+};
+let currentCity="東京";
+let pos=cities[currentCity];
+$("city").innerHTML=Object.keys(cities).map(n=>`<option>${n}</option>`).join("");
+
+function pickCity(){
+  currentCity=$("city").value;
+  pos=cities[currentCity];
+  demo=-1; weatherData=null;
+  $("place-sub").textContent=`${currentCity}エリア`;
+  $("feed-city").textContent=currentCity;
+  $("diff-val").textContent="--℃";
+  $("temp-range").textContent="最高 --℃ / 最低 --℃";
+  $("comment-text").textContent="天気データを取得しています...";
+  renderPosts();
+  fetchWeather();
+}
+
+async function fetchWeather(){
+  const at=pos;
+  try{
+    const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${at[0]}&longitude=${at[1]}&hourly=temperature_2m&timezone=auto&forecast_days=2`);
+    if(!res.ok)throw new Error(res.status);
+    const json=await res.json();
+    if(at!==pos)return;
+    weatherData=json;
+    renderDay(currentDay);
+  }catch(e){
+    if(at!==pos)return;
+    const t=Array.from({length:48},(_,i)=>Math.round((11+5*Math.sin((i%24-8)/12*Math.PI))*10)/10);
+    weatherData={sample:true,hourly:{temperature_2m:t}};
+    renderDay(currentDay);
+  }
+}
+
+function switchDay(d){
+  demo=-1; currentDay=d;
+  $("tab-today").classList.toggle("active",d===0);
+  $("tab-tomorrow").classList.toggle("active",d===1);
+  renderDay(d);
+}
+
+function renderDay(d){
+  if(!weatherData)return;
+  const temps=weatherData.hourly.temperature_2m.slice(d*24,d*24+24);
+  const max=Math.max(...temps), min=Math.min(...temps);
+  const diff=(max-min).toFixed(1);
+  const dayLabel=d?"明日":"今日";
+
+  $("diff-val").textContent=`${diff}℃`+(weatherData.sample?"(仮)":"");
+  $("temp-range").textContent=`最高 ${max.toFixed(1)}℃ / 最低 ${min.toFixed(1)}℃`;
+
+  // 朝7時・昼13時・夜21時の気温をセット
+  slotTemps=[temps[7], temps[13], temps[21]];
+  slotTemps.forEach((t,i)=>$(`temp-slot-${i}`).textContent=`${t.toFixed(1)}℃`);
+
+  let summary="";
+  if(diff>=9){
+    summary=`${dayLabel}は寒暖差が${diff}℃と大きめ！朝晩と日中で気温差があるため、脱ぎ着して調節できる羽織りものが必須です。`;
+  }else if(min<10){
+    summary=`${dayLabel}は一日を通して空気の冷たい日です。暖かいコートや小物でしっかり防寒しましょう。`;
+  }else{
+    summary=`${dayLabel}の気温変化は穏やかです。お気に入りの服装で快適にお出かけできます。`;
+  }
+  if(weatherData.sample) summary="【サンプル表示】"+summary;
+  $("comment-text").textContent=summary;
+
+  selectSlot(currentSlot);
+  speech=`${currentCity}の${dayLabel}の寒暖差は${diff}度、最高気温は${max.toFixed(0)}度です。${summary}`;
+}
+
+function wear(color,sleeve,scarf,inner){
+  $("torso").setAttribute("fill",color);
+  document.querySelectorAll(".sleeve").forEach(s=>{s.setAttribute("fill",color);s.setAttribute("height",sleeve)});
+  $("scarf").style.display=scarf?"":"none";
+  $("inner").style.display=inner?"":"none";
+}
+
+function selectSlot(idx){
+  currentSlot=idx;
+  [0,1,2].forEach(i=>$(`slot-${i}`).classList.toggle("active",i===idx));
+  const slotNames=["朝のコーデ","昼のコーデ","夜のコーデ"];
+  $("slot-badge").textContent=slotNames[idx];
+
+  const t=slotTemps[idx];
+  if(t<10){
+    wear("#1e293b",5,true,false);
+    $("outfit-title").textContent="冬コート＋ニットで暖かく";
+    $("item-outer").textContent="チェスターコート・ダウン";
+    $("item-tops").textContent="クルーネックニット＋保温インナー";
+    $("item-bottoms").textContent="厚手パンツ / フレアスカート＋タイツ";
+    $("item-goods").textContent="大判ストール・保温タンブラー";
+  }else if(t<17){
+    wear("#0284c7",5,false,true);
+    $("outfit-title").textContent="ライトアウターで温度調節";
+    $("item-outer").textContent="トレンチコート・マウンテンパーカー";
+    $("item-tops").textContent="長袖シャツ・薄手スウェット";
+    $("item-bottoms").textContent="デニム・チノパン・ロングスカート";
+    $("item-goods").textContent="折りたたみ傘・薄手ストール";
+  }else if(t<23){
+    wear("#7c3aed",5,false,false);
+    $("outfit-title").textContent="長袖1枚〜軽めカーディガン";
+    $("item-outer").textContent="カーディガン（持ち歩き用）";
+    $("item-tops").textContent="ロンT・ブラウス";
+    $("item-bottoms").textContent="スラックス・ワイドパンツ";
+    $("item-goods").textContent="歩きやすいスニーカー";
+  }else{
+    wear("#ef4444",2,false,false);
+    $("outfit-title").textContent="半袖で軽やか快適スタイル";
+    $("item-outer").textContent="不要（冷房対策に薄手シャツ）";
+    $("item-tops").textContent="半袖Tシャツ・ポロシャツ";
+    $("item-bottoms").textContent="通気性の良いパンツ・スカート";
+    $("item-goods").textContent="日傘・サングラス・水分補給";
+  }
+}
+
+function speakAdvice(){
+  if(!("speechSynthesis" in window)){alert("このブラウザは音声読み上げに対応していません。");return;}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(speech);
+  u.lang="ja-JP";
+  speechSynthesis.speak(u);
+}
+
+function cycleDemoOutfit(){
+  demo=(demo+1)%3;
+  const presets=[[6,12,7],[11,21,13],[22,28,23]];
+  slotTemps=presets[demo];
+  slotTemps.forEach((t,i)=>$(`temp-slot-${i}`).textContent=`${t.toFixed(1)}℃`);
+  $("diff-val").textContent=`${(Math.max(...slotTemps)-Math.min(...slotTemps)).toFixed(1)}℃`;
+  $("temp-range").textContent=`最高 ${Math.max(...slotTemps)}℃ / 最低 ${Math.min(...slotTemps)}℃`;
+  $("comment-text").textContent="【テスト表示】朝・昼・夜ボタンをタップすると時間帯ごとの服が変わります！";
+  selectSlot(currentSlot);
+}
+
+/* いいね機能 */
+let likes=0, isLiked=false;
+function toggleLike(){
+  isLiked=!isLiked;
+  likes+=isLiked?1:-1;
+  $("like-btn").classList.toggle("liked",isLiked);
+  $("like-count").textContent=likes;
+}
+
+/* みんなのリアルコーデ投稿機能（ブラウザ内保存） */
+function getPosts(){
+  return JSON.parse(localStorage.getItem("kandansa_posts_"+currentCity)||"[]");
+}
+function renderPosts(){
+  const list=$("post-list");
+  const posts=getPosts();
+  if(posts.length===0){
+    list.innerHTML=`<div class="empty-msg">まだ${currentCity}の投稿がありません。最初のコーデをシェアしてみましょう！</div>`;
+    return;
+  }
+  list.innerHTML=posts.map((p,idx)=>`
+    <div class="post-item">
+      <div>
+        <div class="post-meta">${p.time} ・ ${currentCity}</div>
+        <div>${escapeHtml(p.text)}</div>
+      </div>
+      <button class="post-like" onclick="likePost(${idx})">♡ ${p.likes}</button>
+    </div>
+  `).join("");
+}
+function addPost(e){
+  e.preventDefault();
+  const input=$("post-input");
+  const text=input.value.trim();
+  if(!text)return;
+  const now=new Date();
+  const time=`${now.getHours()}:${String(now.getMinutes()).padStart(2,"0")}`;
+  const posts=getPosts();
+  posts.unshift({text,time,likes:0});
+  localStorage.setItem("kandansa_posts_"+currentCity,JSON.stringify(posts));
+  input.value="";
+  renderPosts();
+}
+function likePost(idx){
+  const posts=getPosts();
+  posts[idx].likes++;
+  localStorage.setItem("kandansa_posts_"+currentCity,JSON.stringify(posts));
+  renderPosts();
+}
+function escapeHtml(str){
+  return str.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
+
+renderPosts();
+fetchWeather();
+</script>
+</body>
+</html>
