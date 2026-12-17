@@ -17,5 +17,5 @@ export const SLOTS = [
 // ⚠️ service_role の鍵は絶対に貼らないこと。anonKey が空のあいだは、ログインなしの仮版(このスマホだけに保存)で動く。
 export const SUPABASE = {
   url: 'https://roxymrcusugjfmzvprtr.supabase.co',
-  anonKey: '',
+  anonKey: 'sb_publishable_keYjaDA3PMGa8O7SWLjl_A_dTqgMbAN',
 };
