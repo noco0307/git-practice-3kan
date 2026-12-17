@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>てるてるクローゼット</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Supabase JS（CDN版。ビルド不要） -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- ===== ヘッダー ===== -->
+  <header class="app-header">
+    <div class="logo">
+      <span class="logo-icon" aria-hidden="true">☂</span>
+      <span class="logo-text">てるてるクローゼット</span>
+    </div>
+    <div id="header-user" class="header-user hidden">
+      <button id="btn-settings" class="btn btn-ghost btn-sm" type="button">⚙ 設定</button>
+      <button id="btn-logout" class="btn btn-ghost btn-sm" type="button">ログアウト</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== 読み込み中 ===== -->
+    <section id="screen-loading" class="screen">
+      <p class="center muted">読み込み中…</p>
+    </section>
+
+    <!-- ===== ログイン・登録画面 ===== -->
+    <section id="screen-auth" class="screen hidden">
+      <div class="auth-card card">
+        <h1 class="auth-title">きょうの服、いっしょに考えよう</h1>
+        <p class="muted auth-lead">気温差に合わせた服装を朝・昼・夜で提案します。</p>
+
+        <div class="tabs" role="tablist">
+          <button id="tab-login" class="tab active" role="tab" type="button">ログイン</button>
+          <button id="tab-signup" class="tab" role="tab" type="button">新規登録</button>
+        </div>
+
+        <!-- ログインフォーム -->
+        <form id="form-login" class="form">
+          <label class="field">
+            <span>メールアドレス</span>
+            <input id="login-email" type="email" autocomplete="email" required>
+          </label>
+          <label class="field">
+            <span>パスワード</span>
+            <input id="login-password" type="password" autocomplete="current-password" minlength="6" required>
+          </label>
+          <button class="btn btn-primary btn-block" type="submit">ログイン</button>
+        </form>
+
+        <!-- 新規登録フォーム -->
+        <form id="form-signup" class="form hidden">
+          <label class="field">
+            <span>ニックネーム</span>
+            <input id="signup-nickname" type="text" maxlength="20" required placeholder="例：はれのひ">
+          </label>
+          <label class="field">
+            <span>住んでいる地域</span>
+            <select id="signup-region" required></select>
+          </label>
+          <label class="field">
+            <span>メールアドレス</span>
+            <input id="signup-email" type="email" autocomplete="email" required>
+          </label>
+          <label class="field">
+            <span>パスワード（6文字以上）</span>
+            <input id="signup-password" type="password" autocomplete="new-password" minlength="6" required>
+          </label>
+          <button class="btn btn-primary btn-block" type="submit">登録する</button>
+        </form>
+
+        <p id="auth-message" class="message hidden" role="status"></p>
+      </div>
+    </section>
+
+    <!-- ===== ホーム画面 ===== -->
+    <section id="screen-home" class="screen hidden">
+      <!-- 天気カード -->
+      <div class="card weather-card">
+        <div class="weather-head">
+          <div>
+            <p class="muted small" id="today-label"></p>
+            <h2 class="region-name"><span id="home-region"></span> のきょう</h2>
+          </div>
+          <div class="weather-icon" id="weather-icon" aria-hidden="true">☀</div>
+        </div>
+        <div class="temps">
+          <div class="temp temp-max">
+            <span class="temp-label">最高</span>
+            <span class="temp-value" id="temp-max">--</span>
+          </div>
+          <div class="temp temp-min">
+            <span class="temp-label">最低</span>
+            <span class="temp-value" id="temp-min">--</span>
+          </div>
+          <div class="temp temp-diff">
+            <span class="temp-label">気温差</span>
+            <span class="temp-value" id="temp-diff">--</span>
+          </div>
+        </div>
+        <p id="diff-advice" class="advice"></p>
+      </div>
+
+      <!-- 朝昼夜のおすすめ -->
+      <div class="card">
+        <h3 class="section-title">朝・昼・夜のおすすめ服装</h3>
+        <div id="suggest-list" class="suggest-list">
+          <p class="muted">天気を取得中…</p>
+        </div>
+      </div>
+
+      <!-- みんなの服装 -->
+      <div class="card">
+        <div class="section-head">
+          <h3 class="section-title">同じ地域のみんなの服装</h3>
+          <div class="seg" role="group" aria-label="表示期間">
+            <button class="seg-btn active" data-range="today" type="button">きょう</button>
+            <button class="seg-btn" data-range="week" type="button">7日間</button>
+          </div>
+        </div>
+        <div id="feed" class="feed">
+          <p class="muted">読み込み中…</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 投稿ボタン（ホーム画面のみ表示） -->
+  <button id="btn-new-outfit" class="fab hidden" type="button" aria-label="服装を登録">＋ 服装を登録</button>
+
+  <!-- ===== 服装登録モーダル ===== -->
+  <div id="modal-outfit" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="outfit-title">
+    <div class="modal-body card">
+      <div class="modal-head">
+        <h3 id="outfit-title">きょうの服装を登録</h3>
+        <button class="btn btn-ghost btn-sm" data-close type="button" aria-label="閉じる">✕</button>
+      </div>
+
+      <div class="editor">
+        <div class="editor-preview">
+          <div id="editor-avatar" class="avatar avatar-lg"></div>
+          <button id="btn-apply-suggest" class="btn btn-ghost btn-sm" type="button">おすすめを反映</button>
+        </div>
+
+        <form id="form-outfit" class="form editor-form">
+          <fieldset class="part">
+            <legend>トップス</legend>
+            <div class="row">
+              <select id="ed-top" aria-label="トップスの種類"></select>
+              <select id="ed-topMat" aria-label="トップスの素材"></select>
+              <input id="ed-topColor" type="color" aria-label="トップスの色">
+            </div>
+          </fieldset>
+
+          <fieldset class="part">
+            <legend>アウター</legend>
+            <div class="row">
+              <select id="ed-outer" aria-label="アウターの種類"></select>
+              <select id="ed-outerMat" aria-label="アウターの素材"></select>
+              <input id="ed-outerColor" type="color" aria-label="アウターの色">
+            </div>
+          </fieldset>
+
+          <fieldset class="part">
+            <legend>ボトムス</legend>
+            <div class="row">
+              <select id="ed-bottom" aria-label="ボトムスの種類"></select>
+              <select id="ed-bottomMat" aria-label="ボトムスの素材"></select>
+              <input id="ed-bottomColor" type="color" aria-label="ボトムスの色">
+            </div>
+          </fieldset>
+
+          <fieldset class="part">
+            <legend>小物</legend>
+            <div class="row wrap">
+              <label class="check"><input id="ed-hat" type="checkbox"> ニット帽</label>
+              <input id="ed-hatColor" type="color" aria-label="ニット帽の色">
+              <label class="check"><input id="ed-muffler" type="checkbox"> マフラー</label>
+              <input id="ed-mufflerColor" type="color" aria-label="マフラーの色">
+              <label class="check"><input id="ed-gloves" type="checkbox"> 手袋</label>
+              <input id="ed-glovesColor" type="color" aria-label="手袋の色">
+            </div>
+          </fieldset>
+
+          <fieldset class="part">
+            <legend>からだ</legend>
+            <div class="row wrap">
+              <label class="mini">肌 <input id="ed-skin" type="color"></label>
+              <label class="mini">髪 <input id="ed-hair" type="color"></label>
+              <label class="mini">靴 <input id="ed-shoes" type="color"></label>
+            </div>
+          </fieldset>
+
+          <label class="field">
+            <span>ひとこと（140文字まで）</span>
+            <textarea id="ed-comment" maxlength="140" rows="2" placeholder="例：朝は寒かったけど昼はジャケット脱いだ！"></textarea>
+          </label>
+
+          <button class="btn btn-primary btn-block" type="submit">登録する</button>
+          <p id="outfit-message" class="message hidden" role="status"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 設定モーダル ===== -->
+  <div id="modal-settings" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-body card modal-sm">
+      <div class="modal-head">
+        <h3 id="settings-title">プロフィール設定</h3>
+        <button class="btn btn-ghost btn-sm" data-close type="button" aria-label="閉じる">✕</button>
+      </div>
+      <form id="form-settings" class="form">
+        <label class="field">
+          <span>ニックネーム</span>
+          <input id="set-nickname" type="text" maxlength="20" required>
+        </label>
+        <label class="field">
+          <span>住んでいる地域</span>
+          <select id="set-region" required></select>
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">保存する</button>
+        <p id="settings-message" class="message hidden" role="status"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
