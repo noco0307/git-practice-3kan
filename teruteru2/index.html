@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>てるてるクローゼット</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <!-- Supabase JS（CDN版。ビルド不要） -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -115,10 +115,11 @@
       <!-- みんなの服装 -->
       <div class="card">
         <div class="section-head">
-          <h3 class="section-title">同じ地域のみんなの服装</h3>
+          <h3 class="section-title">みんなの服装</h3>
           <div class="seg" role="group" aria-label="表示期間">
             <button class="seg-btn active" data-range="today" type="button">きょう</button>
             <button class="seg-btn" data-range="week" type="button">7日間</button>
+            <button class="seg-btn" data-range="mine" type="button">自分の投稿</button>
           </div>
         </div>
         <div id="feed" class="feed">
@@ -206,6 +207,17 @@
     </div>
   </div>
 
+  <!-- ===== 投稿の詳細モーダル ===== -->
+  <div id="modal-post" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="post-title">
+    <div class="modal-body card modal-md">
+      <div class="modal-head">
+        <h3 id="post-title">服装のくわしい内容</h3>
+        <button class="btn btn-ghost btn-sm" data-close type="button" aria-label="閉じる">✕</button>
+      </div>
+      <div id="post-detail"></div>
+    </div>
+  </div>
+
   <!-- ===== 設定モーダル ===== -->
   <div id="modal-settings" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal-body card modal-sm">
@@ -231,6 +243,6 @@
   <!-- トースト通知 -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
