@@ -49,6 +49,11 @@ const OUTERS = {
 const BOTTOMS = {
   shorts: 'ショートパンツ', pants: 'ロングパンツ', skirt: 'スカート', longskirt: 'ロングスカート',
 };
+// ファッションのジャンル（キーはDBに保存するので変えないこと。表示名は変えてよい）
+const STYLES = {
+  casual: 'カジュアル', kireime: 'きれいめ', street: 'ストリート', natural: 'ナチュラル',
+  mode: 'モード', feminine: 'フェミニン', sporty: 'スポーティ',
+};
 const HAIR_STYLES = { short: 'ショート', long: 'ロング' };
 const MATERIALS = {
   cotton: '綿', linen: 'リネン', denim: 'デニム', knit: 'ニット', wool: 'ウール',
@@ -123,6 +128,17 @@ function fillSelect(select, options, selected) {
     .join('');
   if (selected !== undefined) select.value = selected;
 }
+
+// ジャンルのボタン（1つだけ選べる）を作る
+function renderStyleChoices(containerId, name, selected) {
+  $(containerId).innerHTML = Object.entries(STYLES).map(([v, label]) => `
+    <label class="chip-choice"><input type="radio" name="${name}" value="${v}" ${v === selected ? 'checked' : ''}><span>${label}</span></label>`).join('');
+}
+function readStyleChoice(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el && STYLES[el.value] ? el.value : null;
+}
+const styleTag = (style) => (STYLES[style] ? `<span class="style-tag">${STYLES[style]}</span>` : '');
 
 function regionOptions() {
   const o = {};
@@ -549,19 +565,22 @@ async function loadFeed() {
   const ids = posts.map((p) => p.id);
   const userIds = [...new Set(posts.map((p) => p.user_id))];
   const [profRes, likeRes] = await Promise.all([
-    sb.from('profiles').select('id, nickname').in('id', userIds),
+    sb.from('profiles').select('id, nickname, style').in('id', userIds)
+      .then((r) => (r.error ? sb.from('profiles').select('id, nickname').in('id', userIds) : r)),
     sb.from('likes').select('outfit_id, user_id').in('outfit_id', ids),
   ]);
   if (profRes.error) console.error(profRes.error);
   if (likeRes.error) console.error(likeRes.error);
 
   const names = new Map((profRes.data || []).map((p) => [p.id, p.nickname]));
+  const styles = new Map((profRes.data || []).map((p) => [p.id, p.style]));
   state.posts = new Map();
   posts.forEach((p) => {
     const likes = (likeRes.data || []).filter((l) => l.outfit_id === p.id);
     state.posts.set(p.id, {
       ...p,
       nickname: names.get(p.user_id) || 'ななし',
+      style: styles.get(p.user_id) || null,
       likeCount: likes.length,
       liked: likes.some((l) => l.user_id === state.user.id),
       mine: p.user_id === state.user.id,
@@ -589,6 +608,7 @@ function postCard(p) {
     <article class="post ${p.mine ? 'mine' : ''}" data-open="${p.id}" tabindex="0" role="button" aria-label="${escapeHtml(p.nickname)}さんの服装を見る">
       <div class="post-avatar">${renderAvatar(p.items, 'md')}</div>
       <div class="post-name">${escapeHtml(p.nickname)}${p.mine ? '（自分）' : ''}</div>
+      ${styleTag(p.style)}
       <div class="post-meta">${escapeHtml(postTime(p))} ${escapeHtml(tempText)}${state.range === 'mine' ? `<br>${escapeHtml(p.region)}` : ''}</div>
       ${p.comment ? `<p class="post-comment clamp">${escapeHtml(p.comment)}</p>` : ''}
       <div class="post-actions">
@@ -625,7 +645,7 @@ function openPost(id) {
     <div class="detail">
       <div class="detail-avatar">${renderAvatar(p.items, 'lg')}</div>
       <div class="detail-body">
-        <div class="post-name detail-name">${escapeHtml(p.nickname)}${p.mine ? '（自分）' : ''}</div>
+        <div class="post-name detail-name">${escapeHtml(p.nickname)}${p.mine ? '（自分）' : ''} ${styleTag(p.style)}</div>
         <div class="post-meta">${escapeHtml(p.region)}・${escapeHtml(postTime(p))}</div>
         ${tempText ? `<div class="post-meta">${escapeHtml(tempText)}</div>` : ''}
         ${itemRows(p.items)}
@@ -765,6 +785,7 @@ function openSettings() {
   hideMessage($('settings-message'));
   $('set-nickname').value = state.profile.nickname;
   $('set-region').value = state.profile.region;
+  renderStyleChoices('set-style', 'set-style', state.profile.style);
   openModal('modal-settings');
 }
 
@@ -773,14 +794,19 @@ async function submitSettings(e) {
   const msg = $('settings-message');
   const nickname = $('set-nickname').value.trim();
   const region = $('set-region').value;
+  const style = readStyleChoice('set-style');
   if (!nickname) { showMessage(msg, 'ニックネームを入力してください。', true); return; }
 
   const { data, error } = await sb.from('profiles')
-    .update({ nickname, region })
+    .update({ nickname, region, style })
     .eq('id', state.user.id)
     .select()
     .single();
-  if (error) { showMessage(msg, translateError(error), true); return; }
+  if (error) {
+    const noColumn = /style/.test(error.message || '');
+    showMessage(msg, noColumn ? 'ジャンルを保存する準備ができていません。Supabaseで sql/03_style.sql を実行してください。' : translateError(error), true);
+    return;
+  }
 
   state.profile = data;
   closeModal('modal-settings');
@@ -970,12 +996,14 @@ async function handleSignup(e) {
 
   const nickname = $('signup-nickname').value.trim();
   const region = $('signup-region').value;
+  const style = readStyleChoice('signup-style');
+  if (!style) { showMessage(msg, 'ファッションのジャンルを1つ選んでください。', true); btn.disabled = false; return; }
   const { data, error } = await sb.auth.signUp({
     email: $('signup-email').value.trim(),
     password: $('signup-password').value,
     options: {
       // DBトリガーがこの値を使って profiles を作成する
-      data: { nickname, region },
+      data: { nickname, region, style },
       emailRedirectTo: window.location.origin,
     },
   });
@@ -1041,6 +1069,13 @@ async function onSessionChange(session) {
   showScreen('loading');
   try {
     state.profile = await loadProfile(session.user);
+    // 登録時に選んだジャンルがプロフィールに入っていなければ入れておく（失敗しても続行）
+    const metaStyle = (session.user.user_metadata || {}).style;
+    if (!state.profile.style && STYLES[metaStyle]) {
+      const { data } = await sb.from('profiles').update({ style: metaStyle })
+        .eq('id', session.user.id).select().maybeSingle();
+      if (data) state.profile = data;
+    }
     showScreen('home');
     await loadWeather();
     // 初回はエディタをおすすめで初期化
@@ -1061,6 +1096,7 @@ async function onSessionChange(session) {
 function init() {
   fillSelect($('signup-region'), regionOptions(), '東京都');
   fillSelect($('set-region'), regionOptions());
+  renderStyleChoices('signup-style', 'signup-style', null);
   setupEditorOptions();
   setupPicker();
 

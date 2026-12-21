@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>てるてるクローゼット</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <!-- Supabase JS（CDN版。ビルド不要） -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -61,6 +61,11 @@
             <span>住んでいる地域</span>
             <select id="signup-region" required></select>
           </label>
+          <fieldset class="field style-field">
+            <legend>好きなファッションのジャンル</legend>
+            <div id="signup-style" class="chip-choices" role="radiogroup" aria-label="ファッションのジャンル"></div>
+            <p class="muted small">あとから「設定」で変えられます。</p>
+          </fieldset>
           <label class="field">
             <span>メールアドレス</span>
             <input id="signup-email" type="email" autocomplete="email" required>
@@ -235,6 +240,10 @@
           <span>住んでいる地域</span>
           <select id="set-region" required></select>
         </label>
+        <fieldset class="field style-field">
+          <legend>好きなファッションのジャンル</legend>
+          <div id="set-style" class="chip-choices" role="radiogroup" aria-label="ファッションのジャンル"></div>
+        </fieldset>
         <button class="btn btn-primary btn-block" type="submit">保存する</button>
         <p id="settings-message" class="message hidden" role="status"></p>
       </form>
@@ -272,6 +281,6 @@
   <!-- トースト通知 -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

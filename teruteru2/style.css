@@ -338,3 +338,21 @@ textarea { resize: vertical; }
 .picker-result { display: flex; align-items: center; gap: 10px; margin: 12px 0 6px; }
 .picker-swatch { width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid #3d3548; flex: none; }
 .picker-tip { margin: 0 0 12px; }
+
+/* ---------- ファッションのジャンル ---------- */
+.style-field { border: 0; padding: 0; margin: 0; }
+.style-field legend { font-weight: 700; padding: 0; margin-bottom: 6px; }
+.chip-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-choice { position: relative; cursor: pointer; }
+.chip-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip-choice span {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px;
+  border: 1px solid var(--line); border-radius: 999px; background: #fff;
+  font-size: 0.9rem; font-weight: 700; color: var(--muted);
+}
+.chip-choice input:checked + span { background: var(--primary); border-color: var(--primary); color: #fff; }
+.chip-choice input:focus-visible + span { outline: 3px solid rgba(63, 143, 210, 0.35); outline-offset: 1px; }
+.style-tag {
+  display: inline-block; font-size: 0.72rem; font-weight: 800; color: var(--primary-dark);
+  background: #e8f2fb; border-radius: 999px; padding: 2px 8px; vertical-align: middle; align-self: flex-start;
+}
