@@ -793,7 +793,147 @@ async function submitSettings(e) {
 // モーダル共通
 // ---------------------------------------------------------
 function openModal(id) { $(id).classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
-function closeModal(id) { $(id).classList.add('hidden'); document.body.style.overflow = ''; }
+function closeModal(id) {
+  $(id).classList.add('hidden');
+  // ほかのモーダルがまだ開いていれば、背景のスクロール止めは続ける
+  if (!document.querySelector('.modal:not(.hidden)')) document.body.style.overflow = '';
+}
+// ---------------------------------------------------------
+// スポイト：写真をタップして服の色を取る
+//   写真は端末の中だけで使い、どこにも送らない・保存しない
+// ---------------------------------------------------------
+const PICK_TARGETS = {
+  topColor: 'トップス', outerColor: 'アウター', bottomColor: 'ボトムス',
+  hatColor: 'ニット帽', mufflerColor: 'マフラー', glovesColor: '手袋',
+  shoes: '靴', hair: '髪', skin: '肌',
+};
+const picker = { target: null, img: null, color: null, point: null };
+
+// 各色ボタンの横に 📷 ボタンを付ける
+function setupPickerButtons() {
+  Object.entries(PICK_TARGETS).forEach(([key, label]) => {
+    const input = $('ed-' + key);
+    if (!input) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pick-btn';
+    btn.textContent = '📷';
+    btn.title = `写真から${label}の色を取る`;
+    btn.setAttribute('aria-label', `写真から${label}の色を取る`);
+    btn.addEventListener('click', () => openPicker(key));
+    input.insertAdjacentElement('afterend', btn);
+  });
+}
+
+function openPicker(key) {
+  picker.target = key;
+  picker.color = null;
+  picker.point = null;
+  $('picker-title').textContent = `写真から${PICK_TARGETS[key]}の色を取る`;
+  $('picker-use').disabled = true;
+  $('picker-swatch').style.background = 'transparent';
+  $('picker-hex').textContent = '写真をタップしてください';
+  if (!picker.img) {
+    $('picker-canvas').classList.add('hidden');
+    $('picker-empty').classList.remove('hidden');
+  } else {
+    drawPicker();
+  }
+  openModal('modal-picker');
+}
+
+// 写真を読み込む（大きすぎる写真は縮小して扱う）
+function loadPickerFile(file) {
+  if (!file || !file.type.startsWith('image/')) { showToast('画像ファイルを選んでください'); return; }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    picker.img = img;
+    picker.color = null;
+    picker.point = null;
+    $('picker-use').disabled = true;
+    $('picker-swatch').style.background = 'transparent';
+    $('picker-hex').textContent = '色を取りたい場所をタップしてください';
+    $('picker-empty').classList.add('hidden');
+    $('picker-canvas').classList.remove('hidden');
+    drawPicker();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); showToast('写真を読み込めませんでした'); };
+  img.src = url;
+}
+
+function drawPicker() {
+  const canvas = $('picker-canvas');
+  const img = picker.img;
+  const max = 900; // 処理を軽くするため長い辺を900pxまでに縮小
+  const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  canvas.width = Math.round(img.naturalWidth * scale);
+  canvas.height = Math.round(img.naturalHeight * scale);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  if (picker.point) {
+    // タップした場所に目印
+    const r = Math.max(10, canvas.width / 40);
+    ctx.lineWidth = Math.max(2, r / 4);
+    ctx.strokeStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(picker.point.x, picker.point.y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = Math.max(1, r / 8);
+    ctx.strokeStyle = '#2b3440';
+    ctx.beginPath(); ctx.arc(picker.point.x, picker.point.y, r + ctx.lineWidth, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+
+// タップした周り（約9×9px）の平均の色を取る（1点だけだとブレやすいため）
+function pickAt(clientX, clientY) {
+  const canvas = $('picker-canvas');
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.round((clientX - rect.left) * (canvas.width / rect.width));
+  const y = Math.round((clientY - rect.top) * (canvas.height / rect.height));
+  picker.point = null;
+  drawPicker(); // 目印を消した状態で色を読む
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const half = 4;
+  const sx = Math.max(0, x - half); const sy = Math.max(0, y - half);
+  const w = Math.min(canvas.width - sx, half * 2 + 1); const h = Math.min(canvas.height - sy, half * 2 + 1);
+  if (w <= 0 || h <= 0) return;
+  const data = ctx.getImageData(sx, sy, w, h).data;
+  let r = 0; let g = 0; let b = 0; let n = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 10) continue; // 透明部分は除く
+    r += data[i]; g += data[i + 1]; b += data[i + 2]; n++;
+  }
+  if (!n) return;
+  picker.color = rgbToHex(r / n, g / n, b / n);
+  picker.point = { x, y };
+  drawPicker();
+  $('picker-swatch').style.background = picker.color;
+  $('picker-hex').textContent = `取れた色：${picker.color}`;
+  $('picker-use').disabled = false;
+}
+
+function usePickedColor() {
+  if (!picker.color || !picker.target) return;
+  const input = $('ed-' + picker.target);
+  input.value = picker.color;
+  // 小物の色なら、その小物を着けた状態にする
+  const acc = { hatColor: 'ed-hat', mufflerColor: 'ed-muffler', glovesColor: 'ed-gloves' }[picker.target];
+  if (acc) $(acc).checked = true;
+  // アウターの色なら、アウター「なし」のときはカーディガンにする
+  if (picker.target === 'outerColor' && $('ed-outer').value === 'none') $('ed-outer').value = 'cardigan';
+  updateEditorPreview();
+  closeModal('modal-picker');
+  showToast(`${PICK_TARGETS[picker.target]}の色を写真の色にしました`);
+}
+
+function setupPicker() {
+  setupPickerButtons();
+  const onFile = (e) => { loadPickerFile(e.target.files[0]); e.target.value = ''; };
+  $('picker-camera').addEventListener('change', onFile);
+  $('picker-file').addEventListener('change', onFile);
+  $('picker-canvas').addEventListener('click', (e) => pickAt(e.clientX, e.clientY));
+  $('picker-use').addEventListener('click', usePickedColor);
+}
 
 // ---------------------------------------------------------
 // 認証
@@ -922,6 +1062,7 @@ function init() {
   fillSelect($('signup-region'), regionOptions(), '東京都');
   fillSelect($('set-region'), regionOptions());
   setupEditorOptions();
+  setupPicker();
 
   $('tab-login').addEventListener('click', () => switchAuthTab('login'));
   $('tab-signup').addEventListener('click', () => switchAuthTab('signup'));
@@ -951,7 +1092,10 @@ function init() {
     });
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') document.querySelectorAll('.modal:not(.hidden)').forEach((m) => closeModal(m.id));
+    if (e.key !== 'Escape') return;
+    // いちばん上に開いているモーダルだけ閉じる
+    const open = document.querySelectorAll('.modal:not(.hidden)');
+    if (open.length) closeModal(open[open.length - 1].id);
   });
 
   // 期間切り替え

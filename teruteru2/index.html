@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>てるてるクローゼット</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <!-- Supabase JS（CDN版。ビルド不要） -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -241,9 +241,37 @@
     </div>
   </div>
 
+  <!-- ===== スポイト（写真から色を取る）モーダル ===== -->
+  <div id="modal-picker" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <div class="modal-body card modal-md">
+      <div class="modal-head">
+        <h3 id="picker-title">写真から色を取る</h3>
+        <button class="btn btn-ghost btn-sm" data-close type="button" aria-label="閉じる">✕</button>
+      </div>
+      <div class="picker-actions">
+        <label class="btn btn-ghost btn-sm file-btn">📷 カメラで撮る
+          <input id="picker-camera" type="file" accept="image/*" capture="environment">
+        </label>
+        <label class="btn btn-ghost btn-sm file-btn">🖼 写真を選ぶ
+          <input id="picker-file" type="file" accept="image/*">
+        </label>
+      </div>
+      <div class="picker-stage">
+        <p id="picker-empty" class="muted center">服の写真を撮るか選んでください。<br>写真はこの端末の中だけで使い、送信・保存はしません。</p>
+        <canvas id="picker-canvas" class="hidden" aria-label="写真。色を取りたい場所をタップ"></canvas>
+      </div>
+      <div class="picker-result">
+        <span id="picker-swatch" class="picker-swatch"></span>
+        <span id="picker-hex" class="muted">写真をタップしてください</span>
+      </div>
+      <p class="muted small picker-tip">💡 明るい場所で、影になっていない部分をタップするときれいに取れます。取った色はあとからカラーパレットで調整できます。</p>
+      <button id="picker-use" class="btn btn-primary btn-block" type="button" disabled>この色を使う</button>
+    </div>
+  </div>
+
   <!-- トースト通知 -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
