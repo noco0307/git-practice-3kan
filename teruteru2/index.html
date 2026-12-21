@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>てるてるクローゼット</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <!-- Supabase JS（CDN版。ビルド不要） -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -191,6 +191,7 @@
             <div class="row wrap">
               <label class="mini">肌 <input id="ed-skin" type="color"></label>
               <label class="mini">髪 <input id="ed-hair" type="color"></label>
+              <label class="mini">髪型 <select id="ed-hairStyle" aria-label="髪型"></select></label>
               <label class="mini">靴 <input id="ed-shoes" type="color"></label>
             </div>
           </fieldset>
@@ -243,6 +244,6 @@
   <!-- トースト通知 -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

@@ -49,13 +49,14 @@ const OUTERS = {
 const BOTTOMS = {
   shorts: 'ショートパンツ', pants: 'ロングパンツ', skirt: 'スカート', longskirt: 'ロングスカート',
 };
+const HAIR_STYLES = { short: 'ショート', long: 'ロング' };
 const MATERIALS = {
   cotton: '綿', linen: 'リネン', denim: 'デニム', knit: 'ニット', wool: 'ウール',
   fleece: 'フリース', down: 'ダウン', leather: 'レザー', nylon: 'ナイロン',
 };
 
 const DEFAULT_ITEMS = {
-  skin: '#f3cfae', hair: '#4a3222', shoes: '#3b3b46',
+  skin: '#f3cfae', hair: '#4a3222', hairStyle: 'short', shoes: '#3b3b46',
   top: 'longsleeve', topMat: 'cotton', topColor: '#f4f1ea',
   outer: 'none', outerMat: 'cotton', outerColor: '#8b6f4e',
   bottom: 'pants', bottomMat: 'denim', bottomColor: '#3f5f8f',
@@ -143,10 +144,9 @@ function translateError(err) {
 }
 
 // ---------------------------------------------------------
-// アバター描画（のっぺりした塗り＋輪郭線で服の形と素材を表現）
-//   viewBox 100×200 のSVG。服の形は輪郭線、素材は薄い模様で表す
+// アバター描画（のっぺりした塗りで、襟・ボタン・リブなどを「少し濃い色の面」で表現）
+//   座標は 160×212。体 → ボトムス → トップス → アウター → 小物 の順に重ねる
 // ---------------------------------------------------------
-const OUTLINE = '#3d3548';
 let avatarSeq = 0; // SVG内パターンIDの重複防止用
 
 function hexToRgb(hex) {
@@ -166,28 +166,51 @@ function mix(a, b, t) {
   const A = hexToRgb(a); const B = hexToRgb(b);
   return rgbToHex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
 }
-// 色が暗いかどうか（模様の線を白にするか黒にするかの判定）
 function isDark(hex) {
   const [r, g, b] = hexToRgb(hex);
   return (r * 299 + g * 587 + b * 114) / 1000 < 110;
 }
+const dk = (c, a) => shade(c, -a); // 暗くする
+const lt = (c, a) => shade(c, a);  // 明るくする
 
-// 素材ごとの模様（SVGパターン）。ink は線の色
+// ---- 描画の部品 ----
+const EDGE = 'stroke="rgba(0,0,0,.14)" stroke-width="1"'; // ごく薄いふち
+const seam = (c, a = 0.25, w = 1.3) => `fill="none" stroke="${dk(c, a)}" stroke-width="${w}" stroke-linecap="round"`;
+const mirrorSvg = (svg) => `${svg}<g transform="translate(160 0) scale(-1 1)">${svg}</g>`;
+const btns = (x, ys, c, r = 2.2) => ys.map((y) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${dk(c, 0.45)}"/>`).join('');
+// リブ（ニットのすそ・袖口の細かい縦じま）
+function rib(x, y, w, h, c) {
+  let d = '';
+  for (let i = x + 2.5; i < x + w - 1; i += 3) d += `M${i.toFixed(1)} ${y + 1}v${h - 2}`;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${dk(c, 0.1)}"/><path d="${d}" ${seam(c, 0.25, 0.8)}/>`;
+}
+const sleevesR = (y, h, x = 41, w = 13) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><rect x="${160 - x - w}" y="${y}" width="${w}" height="${h}" rx="6"/>`;
+const TORSO_R = '<rect x="54" y="68" width="52" height="66" rx="12"/>';
+const crewNeck = (c) => `<path d="M69 68.5q11 10 22 0" fill="none" stroke="${dk(c, 0.22)}" stroke-width="3"/>`;
+// 前の開いた羽織り（len：すその位置、w：前身ごろの幅）
+const openFront = (len, w) =>
+  `<rect x="39" y="70" width="16" height="58" rx="7"/><rect x="105" y="70" width="16" height="58" rx="7"/>` +
+  `<path d="M52 68h${w}v${len - 68}h-${w + 2}q-2 0-2-4v-${len - 80}q0-8 4-8z"/>` +
+  `<path d="M108 68h-${w}v${len - 68}h${w + 2}q2 0 2-4v-${len - 80}q0-8-4-8z"/>`;
+const pleatLines = Array.from({ length: 7 }, (_, i) => `M${80 + (i - 3) * 6} 128L${80 + (i - 3) * 9.5} 173`).join('');
+const wavyHem = (() => { let d = 'M60 122h40l11 70'; for (let i = 0; i < 6; i++) d += 'q-5.17 4-10.33 0'; return d + 'z'; })();
+
+// 素材ごとの模様（SVGパターン）。服の形の上にうっすら重ねる
 function materialPattern(id, mat, ink) {
-  const w = ink === '#ffffff' ? 0.35 : 0.22; // 線の濃さ
-  const line = (d, sw = 0.8) => `<path d="${d}" stroke="${ink}" stroke-opacity="${w}" stroke-width="${sw}" fill="none"/>`;
-  const dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${ink}" fill-opacity="${w}"/>`;
+  const o = ink === '#ffffff' ? 0.14 : 0.11;
+  const line = (d, sw = 0.8) => `<path d="${d}" stroke="${ink}" stroke-opacity="${o}" stroke-width="${sw}" fill="none"/>`;
+  const dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${ink}" fill-opacity="${o}"/>`;
   let size = 6; let body = '';
   switch (mat) {
-    case 'knit':    size = 4;  body = line('M2,0 V4', 1.1); break;                               // 縦のリブ編み
+    case 'knit':    size = 4;  body = line('M2,0 V4', 1.1); break;                                   // 縦の編み目
     case 'denim':   size = 4;  body = line('M0,4 L4,0') + line('M-1,1 L1,-1') + line('M3,5 L5,3'); break; // 綾織りの斜線
-    case 'linen':   size = 5;  body = line('M0,2.5 H5', 0.5) + line('M2.5,0 V5', 0.5); break;   // ざっくりした格子
+    case 'linen':   size = 5;  body = line('M0,2.5 H5', 0.5) + line('M2.5,0 V5', 0.5); break;       // ざっくりした格子
     case 'wool':    size = 7;  body = dot(1.5, 2, 0.7) + dot(5, 5.5, 0.6) + dot(4.5, 1, 0.4); break; // 粒感
-    case 'fleece':  size = 6;  body = `<circle cx="3" cy="3" r="1.6" fill="none" stroke="${ink}" stroke-opacity="${w}" stroke-width="0.6"/>`; break; // もこもこ
-    case 'down':    size = 12; body = line('M0,11 Q6,13 12,11', 0.9); break;                    // キルティング
-    case 'leather': size = 16; body = line('M2,14 L8,4', 1.6); break;                           // ツヤの反射
-    case 'nylon':   size = 6;  body = line('M0,3 H6', 0.5); break;                             // 光沢の筋
-    default: return ''; // 綿：無地
+    case 'fleece':  size = 6;  body = `<circle cx="3" cy="3" r="1.6" fill="none" stroke="${ink}" stroke-opacity="${o}" stroke-width="0.6"/>`; break;
+    case 'leather': size = 18; body = line('M3,15 L10,4', 1.8); break;                              // ツヤ
+    case 'nylon':   size = 6;  body = line('M0,3 H6', 0.6); break;                                  // 光沢の筋
+    default: return ''; // 綿・ダウン：無地（ダウンは形で表現）
   }
   return `<pattern id="${id}" width="${size}" height="${size}" patternUnits="userSpaceOnUse">${body}</pattern>`;
 }
@@ -196,165 +219,159 @@ function renderAvatar(raw, size = 'md') {
   const a = normalizeItems(raw);
   const uid = 'av' + (++avatarSeq);
   const defs = [];
-  const patternFor = (mat, color) => {
+  // 服の形（fill指定なしの図形）を、色＋素材の模様で塗る
+  const wear = (shapes, color, mat, edge = true) => {
+    let out = `<g fill="${color}" ${edge ? EDGE : ''}>${shapes}</g>`;
     const ink = isDark(color) ? '#ffffff' : '#000000';
     const id = `${uid}-${mat}-${ink === '#ffffff' ? 'w' : 'k'}`;
     if (!defs.some((d) => d.includes(`id="${id}"`))) {
       const p = materialPattern(id, mat, ink);
-      if (!p) return null;
-      defs.push(p);
+      if (p) defs.push(p);
     }
-    return id;
+    if (defs.some((d) => d.includes(`id="${id}"`))) out += `<g fill="url(#${id})">${shapes}</g>`;
+    return out;
   };
 
-  // 塗り → 素材の模様 → 輪郭線 の順で重ねる
-  const shape = (d, color, mat, sw = 1.8) => {
-    const pid = mat ? patternFor(mat, color) : null;
-    return `<path d="${d}" fill="${color}"/>` +
-      (pid ? `<path d="${d}" fill="url(#${pid})"/>` : '') +
-      `<path d="${d}" fill="none" stroke="${OUTLINE}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
-  };
-  const detail = (d, sw = 1.2, color = OUTLINE) =>
-    `<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
-  const button = (x, y, color) => `<circle cx="${x}" cy="${y}" r="1.7" fill="${color}" stroke="${OUTLINE}" stroke-width="0.8"/>`;
-  const mirror = (d) => d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (_, x, y) => `${100 - Number(x)},${y}`);
-  const both = (d, color, mat, sw) => shape(d, color, mat, sw) + shape(mirror(d), color, mat, sw);
-  const bothDetail = (d, sw, color) => detail(d, sw, color) + detail(mirror(d), sw, color);
-
-  const skin = a.skin;
+  const skin = a.skin; const hair = a.hair;
   let s = '';
 
-  // ---- 脚・靴 ----
-  s += shape('M35,118 L49,118 L49,178 L35,178 Z', skin);
-  s += shape('M51,118 L65,118 L65,178 L51,178 Z', skin);
-  s += shape('M33,176 L49,176 Q50,176 50,180 L50,186 Q50,188 48,188 L31,188 Q29,188 29,185 Q29,178 33,176 Z', a.shoes);
-  s += shape(mirror('M33,176 L49,176 Q50,176 50,180 L50,186 Q50,188 48,188 L31,188 Q29,188 29,185 Q29,178 33,176 Z'), a.shoes);
+  // ---- 後ろ髪（ロング） ----
+  if (a.hairStyle === 'long') {
+    s += `<path fill="${dk(hair, 0.12)}" d="M59 42q0-24 21-24q21 0 21 24v42q0 5-5 5H64q-5 0-5-5z"/>`;
+  }
+
+  // ---- 体 ----
+  s += `<g fill="${skin}">` +
+    '<rect x="65" y="128" width="11" height="74" rx="5"/><rect x="84" y="128" width="11" height="74" rx="5"/>' +
+    '<rect x="41" y="74" width="13" height="58" rx="6"/><rect x="106" y="74" width="13" height="58" rx="6"/>' +
+    '<rect x="56" y="68" width="48" height="66" rx="12"/>' +
+    '<circle cx="47.5" cy="133" r="7"/><circle cx="112.5" cy="133" r="7"/>' +
+    '<rect x="74" y="56" width="12" height="14"/><circle cx="80" cy="42" r="18"/></g>';
+  s += `<g fill="${a.shoes}"><rect x="59" y="198" width="20" height="9" rx="4"/><rect x="81" y="198" width="20" height="9" rx="4"/></g>`;
+  s += `<g fill="${lt(a.shoes, 0.25)}"><rect x="61" y="199.5" width="7" height="2" rx="1"/><rect x="83" y="199.5" width="7" height="2" rx="1"/></g>`;
+
+  // ---- 顔・前髪 ----
+  s += '<g fill="#2b2b33"><circle cx="73.5" cy="44" r="2"/><circle cx="86.5" cy="44" r="2"/></g>';
+  s += `<g fill="${mix(skin, '#ff7a8a', 0.35)}" opacity=".7"><ellipse cx="69" cy="50" rx="3" ry="1.8"/><ellipse cx="91" cy="50" rx="3" ry="1.8"/></g>`;
+  s += `<path d="M75 51q5 4 10 0" stroke="${dk(skin, 0.4)}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  s += `<path fill="${hair}" d="M61 44q-1-24 19-24q20 0 19 24q-4-12-19-13q-15 1-19 13z"/>`;
+  if (a.hairStyle === 'long') {
+    s += `<path fill="${hair}" d="M61 42q-3 26 2 40l7-1q-5-16-3-35zM99 42q3 26-2 40l-7-1q5-16 3-35z"/>`;
+  } else {
+    s += `<path fill="${hair}" d="M61 42q-2 9 1 15l4-1q-2-6-1-13zM99 42q2 9-1 15l-4-1q2-6 1-13z"/>`;
+  }
 
   // ---- ボトムス ----
   const B = a.bottomColor; const bm = a.bottomMat;
   if (a.bottom === 'pants') {
-    s += shape('M33,114 L67,114 L67,177 L51,177 L50,132 L49,177 L33,177 Z', B, bm);
-    s += detail('M33,121 H67');
-    if (bm === 'denim') s += detail('M37,125 Q40,131 44,130', 0.9, '#e8c26a') + detail(mirror('M37,125 Q40,131 44,130'), 0.9, '#e8c26a');
+    s += wear('<path d="M60 122h40l-2 76H82l-2-58-2 58H62z"/>', B, bm, false);
+    s += `<rect x="60" y="122" width="40" height="6" fill="${dk(B, 0.18)}"/>`;
+    s += `<g fill="${dk(B, 0.35)}"><rect x="65" y="122" width="2" height="6"/><rect x="93" y="122" width="2" height="6"/></g>`;
+    if (bm === 'denim') {
+      s += '<path d="M62 129q7 1 9 9M98 129q-7 1-9 9M80 128v9q0 2-3 3M66 142v52M94 142v52" fill="none" stroke="#d9a441" stroke-width=".9" stroke-dasharray="2 1.5"/>';
+      s += '<circle cx="80" cy="125" r="1.6" fill="#d9a441"/>';
+    } else {
+      s += `<path d="M80 128v13M62 129q7 1 9 9M98 129q-7 1-9 9" ${seam(B)}/><path d="M70 146v50M90 146v50" stroke="${lt(B, 0.18)}" stroke-width="1.2"/>`;
+    }
   } else if (a.bottom === 'shorts') {
-    s += shape('M33,114 L67,114 L69,144 L51,144 L50,128 L49,144 L31,144 Z', B, bm);
-    s += detail('M33,121 H67');
+    s += wear('<path d="M60 122h40l3 34H82l-2-14-2 14H57z"/>', B, bm, false);
+    s += `<rect x="60" y="122" width="40" height="6" fill="${dk(B, 0.18)}"/>`;
+    s += `<g fill="${dk(B, 0.15)}"><rect x="56.5" y="150" width="22" height="6.5" rx="2"/><rect x="81.5" y="150" width="22" height="6.5" rx="2"/></g>`;
+    s += `<path d="M80 128v10M62 129q6 1 8 8M98 129q-6 1-8 8" ${seam(B)}/>`;
   } else if (a.bottom === 'skirt') {
-    s += shape('M34,114 L66,114 L75,150 L25,150 Z', B, bm);
-    s += detail('M42,121 L38,150') + detail('M50,121 V150') + detail('M58,121 L62,150');
+    s += wear('<path d="M60 122h40l9 52H51z"/>', B, bm, false);
+    s += `<rect x="60" y="122" width="40" height="6" fill="${dk(B, 0.15)}"/><path d="${pleatLines}" ${seam(B, 0.2, 1.1)}/>`;
   } else if (a.bottom === 'longskirt') {
-    s += shape('M34,114 L66,114 L74,172 L26,172 Z', B, bm);
-    s += detail('M43,121 L39,172') + detail('M57,121 L61,172');
+    s += wear(`<path d="${wavyHem}"/>`, B, bm, false);
+    s += `<rect x="60" y="122" width="40" height="6" fill="${dk(B, 0.15)}"/>`;
+    s += `<path d="M66 128q-6 30-12 62M73 128q-3 30-6 64M80 128v64M87 128q3 30 6 64M94 128q6 30 12 62" ${seam(B, 0.14, 1.1)}/>`;
   }
-
-  // ---- 腕（素肌）・首 ----
-  const ARM = 'M31,69 L23,72 Q18,74 17,81 L14,121 L25,122 L28,86 Z';
-  s += both(ARM, skin);
-  s += shape('M45,54 L55,54 L55,68 L45,68 Z', skin);
 
   // ---- トップス ----
   const T = a.topColor; const tm = a.topMat;
-  const TORSO = 'M30,71 Q30,66 36,66 L43,66 Q50,72 57,66 L64,66 Q70,66 70,71 L68,122 L32,122 Z';
-  const SHORT = 'M31,69 L23,72 Q18,74 17,81 L16,93 L28,94 L29,86 Z';
-  const longSleeve = a.top !== 'tshirt';
-  s += both(longSleeve ? ARM : SHORT, T, tm);
-  s += shape(TORSO, T, tm);
-  if (a.top === 'tshirt' || a.top === 'longsleeve') {
-    s += detail('M43,66 Q50,75 57,66', 1.4);
-    if (longSleeve) s += bothDetail('M15,115 L25,116', 1.1);
+  if (a.top === 'tshirt') {
+    s += wear(sleevesR(72, 24) + TORSO_R, T, tm) + crewNeck(T);
+    s += `<path d="M42 91h11M107 91h11M57 129h46" ${seam(T, 0.15)}/>`;
+  } else if (a.top === 'longsleeve') {
+    s += wear(sleevesR(72, 54) + TORSO_R, T, tm) + crewNeck(T);
+    s += `<g fill="${dk(T, 0.14)}"><rect x="41" y="119" width="13" height="7" rx="3"/><rect x="106" y="119" width="13" height="7" rx="3"/></g>`;
+    s += `<path d="M57 129h46" ${seam(T, 0.15)}/>`;
   } else if (a.top === 'shirt') {
-    const light = shade(T, 0.35);
-    s += shape('M43,66 L50,77 L41,73 Z', light) + shape('M57,66 L50,77 L59,73 Z', light);
-    s += detail('M50,77 V122', 1.1);
-    s += button(50, 88, light) + button(50, 100, light) + button(50, 112, light);
-    s += bothDetail('M15,114 L25,115', 1.1);
+    s += wear(sleevesR(72, 54) + TORSO_R, T, tm);
+    s += `<g fill="${dk(T, 0.1)}"><rect x="41" y="118" width="13" height="8" rx="3"/><rect x="106" y="118" width="13" height="8" rx="3"/></g>`;
+    s += `<path d="M80 76v56" ${seam(T, 0.2)}/>` + btns(80, [86, 99, 112, 125], T, 1.6);
+    s += `<g fill="${lt(T, 0.55)}" ${EDGE}>${mirrorSvg('<path d="M65 67q7-1 15 9l-5 8q-8-6-10-17z"/>')}</g>`;
   } else if (a.top === 'knit') {
-    s += detail('M42,66 Q50,76 58,66', 1.4) + detail('M44,66 Q50,73 56,66', 1);
-    s += detail('M32,115 H68', 1.1);
-    s += bothDetail('M15,114 L25,115', 1.1);
+    const cable = (x) => `M${x} 75` + 'q4 4 0 8q-4 4 0 8'.repeat(3);
+    s += wear(sleevesR(71, 57, 40, 15) + '<rect x="53" y="66" width="54" height="70" rx="13"/>', T, tm);
+    s += rib(69, 61, 22, 9, T) + rib(53, 125, 54, 11, T) + rib(40, 118, 15, 10, T) + rib(105, 118, 15, 10, T);
+    s += `<path d="${cable(73)}${cable(87)}" ${seam(T, 0.22, 1.4)}/>`;
   } else if (a.top === 'hoodie') {
-    s += shape('M38,66 Q50,84 62,66 Q56,62 50,62 Q44,62 38,66 Z', shade(T, -0.12));
-    s += detail('M46,74 V90', 1) + detail('M54,74 V90', 1);
-    s += shape('M38,98 L62,98 L65,114 L35,114 Z', T, tm, 1.2);
-    s += detail('M32,115 H68', 1.1);
-    s += bothDetail('M15,114 L25,115', 1.1);
+    s += wear(sleevesR(71, 57, 40, 15) + '<rect x="53" y="66" width="54" height="70" rx="13"/>', T, tm);
+    s += `<path fill="${dk(T, 0.15)}" ${EDGE} d="M58 74q-6-14 4-20q18 12 36 0q10 6 4 20q-22 12-44 0z"/>`;
+    s += `<path d="M75 67v20M85 67v22" stroke="${lt(T, 0.7)}" stroke-width="1.6"/>`;
+    s += `<g fill="${lt(T, 0.7)}"><rect x="73.8" y="86" width="2.4" height="4" rx="1"/><rect x="83.8" y="88" width="2.4" height="4" rx="1"/></g>`;
+    s += `<path fill="${dk(T, 0.07)}" ${EDGE} d="M63 106h34l4 20H59z"/><path d="M63 106q2 10-4 20M97 106q-2 10 4 20" ${seam(T, 0.25)}/>`;
+    s += rib(53, 128, 54, 8, T) + rib(40, 120, 15, 8, T) + rib(105, 120, 15, 8, T);
   }
 
   // ---- アウター ----
-  if (a.outer !== 'none') {
-    const O = a.outerColor; const om = a.outerMat;
-    const dark = shade(O, -0.18);
-    if (a.outer === 'down') {
-      const PUFF = 'M32,68 L21,71 Q14,74 14,83 L12,121 L26,123 L29,88 Z';
-      s += both(PUFF, O, om);
-      s += bothDetail('M13,96 Q20,99 28,97', 1) + bothDetail('M12,110 Q19,113 27,111', 1);
-      s += shape('M28,70 Q28,64 36,63 L64,63 Q72,64 72,70 L73,128 Q50,132 27,128 Z', O, om);
-      [82, 96, 110].forEach((y) => { s += detail(`M28,${y} Q50,${y + 5} 72,${y}`, 1.1); });
-      s += shape('M39,57 L61,57 L62,68 L38,68 Z', O, null, 1.6);
-      s += detail('M50,68 V130', 1.1);
-    } else {
-      s += both(ARM, O, om);
-      s += bothDetail('M15,113 L25,114', 1.1);
-      if (a.outer === 'cardigan') {
-        s += shape('M30,71 Q30,66 36,66 L43,66 L47,122 L32,122 Z', O, om);
-        s += shape(mirror('M30,71 Q30,66 36,66 L43,66 L47,122 L32,122 Z'), O, om);
-        s += button(45, 88, shade(O, 0.45)) + button(45.6, 100, shade(O, 0.45)) + button(46.2, 112, shade(O, 0.45));
-      } else if (a.outer === 'jacket') {
-        const PANEL = 'M30,71 Q30,66 36,66 L43,66 L48,96 L46,123 L32,123 Z';
-        s += shape(PANEL, O, om) + shape(mirror(PANEL), O, om);
-        s += shape('M43,66 L37,67 L46,88 L48,96 Z', dark, null, 1.2);
-        s += shape(mirror('M43,66 L37,67 L46,88 L48,96 Z'), dark, null, 1.2);
-        s += detail('M34,108 H43', 1) + detail('M57,108 H66', 1);
-        s += button(46.5, 104, dark);
-      } else if (a.outer === 'trench' || a.outer === 'coat') {
-        const len = a.outer === 'trench' ? 152 : 158;
-        s += shape(`M30,71 Q30,66 36,66 L64,66 Q70,66 70,71 L73,${len} L27,${len} Z`, O, om);
-        s += shape('M36,66 L43,66 L50,82 L42,90 Z', dark, null, 1.2);
-        s += shape(mirror('M36,66 L43,66 L50,82 L42,90 Z'), dark, null, 1.2);
-        if (a.outer === 'trench') {
-          s += detail(`M55,82 V${len}`, 1.1);
-          s += shape('M29,103 L71,103 L71,110 L29,110 Z', dark, null, 1.2);
-          s += `<rect x="52" y="102" width="7" height="9" rx="1" fill="none" stroke="#d7b46a" stroke-width="1.4"/>`;
-          [[44, 90], [60, 90], [44, 120], [60, 120]].forEach(([x, y]) => { s += button(x, y, dark); });
-        } else {
-          s += detail(`M50,82 V${len}`, 1.1);
-          [92, 108, 124, 140].forEach((y) => { s += button(54, y, dark); });
-          s += detail('M33,126 H42', 1) + detail('M58,126 H67', 1);
-        }
-      }
-    }
+  const O = a.outerColor; const om = a.outerMat;
+  if (a.outer === 'cardigan') {
+    s += wear(openFront(140, 20), O, om, false);
+    s += `<g fill="${dk(O, 0.14)}"><rect x="68" y="68" width="4" height="72"/><rect x="88" y="68" width="4" height="72"/></g>`;
+    s += btns(70, [82, 96, 110, 124], O, 1.8) + rib(50, 133, 22, 7, O) + rib(88, 133, 22, 7, O) + rib(39, 120, 16, 8, O) + rib(105, 120, 16, 8, O);
+  } else if (a.outer === 'jacket') {
+    s += wear(openFront(162, 22), O, om, false);
+    s += `<g fill="${dk(O, 0.12)}" ${EDGE}>${mirrorSvg('<path d="M74 68L59 70l4 8-4 4 15 24z"/>')}</g>`;
+    s += `<path d="M57 94h10" stroke="${dk(O, 0.3)}" stroke-width="2"/>`;
+    s += `<g fill="${dk(O, 0.2)}"><rect x="55" y="132" width="15" height="4" rx="1"/><rect x="90" y="132" width="15" height="4" rx="1"/></g>`;
+    s += btns(72, [120], O, 2.5) + btns(47, [123], O, 1.2) + btns(113, [123], O, 1.2);
+  } else if (a.outer === 'trench') {
+    s += wear(openFront(190, 28), O, om, false);
+    s += `<g fill="${dk(O, 0.12)}" ${EDGE}>${mirrorSvg('<path d="M80 72L57 68l4 12-6 6 21 24z"/>')}</g>`;
+    s += `<path d="M80 110v80" ${seam(O, 0.3)}/>` + btns(72, [100, 150, 168], O) + btns(88, [100, 150, 168], O);
+    s += `<rect x="50" y="128" width="60" height="8" fill="${dk(O, 0.22)}"/>`;
+    s += `<rect x="75" y="126.5" width="10" height="11" rx="1.5" fill="none" stroke="${lt(O, 0.45)}" stroke-width="1.8"/>`;
+    s += `<path d="M40 116h14M106 116h14" stroke="${dk(O, 0.25)}" stroke-width="3"/>`;
+  } else if (a.outer === 'coat') {
+    s += wear(openFront(184, 28), O, om, false);
+    s += `<g fill="${dk(O, 0.12)}" ${EDGE}>${mirrorSvg('<path d="M80 74L60 67l3 9-5 5 22 19z"/>')}</g>`;
+    s += `<path d="M80 100v84" ${seam(O, 0.3)}/>` + btns(85, [108, 128, 148, 168], O, 2.4);
+    s += `<g fill="${dk(O, 0.18)}"><rect x="54" y="146" width="16" height="4" rx="1"/><rect x="90" y="146" width="16" height="4" rx="1"/></g>`;
+    s += `<path d="M40 118h14M106 118h14" stroke="${dk(O, 0.22)}" stroke-width="2.5"/>`;
+  } else if (a.outer === 'down') {
+    s += wear('<rect x="36" y="68" width="20" height="62" rx="9"/><rect x="104" y="68" width="20" height="62" rx="9"/><rect x="49" y="64" width="62" height="96" rx="16"/>', O, om, false);
+    s += `<g stroke="${dk(O, 0.3)}" stroke-width="2"><path d="M50 88h60M50 110h60M50 132h60M37 92h18M105 92h18M37 112h18M105 112h18"/></g>`;
+    s += '<g stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".28" fill="none"><path d="M56 78q5-5 12-5M56 100q5-5 12-5M56 122q5-5 12-5M56 144q5-5 12-5M40 80q3-4 8-4M108 80q3-4 8-4"/></g>';
+    s += `<rect x="63" y="60" width="34" height="15" rx="6" fill="${dk(O, 0.08)}" ${EDGE}/>`;
+    s += `<path d="M80 62v97" stroke="${dk(O, 0.5)}" stroke-width="2"/><rect x="78" y="74" width="4" height="7" rx="1.5" fill="${lt(O, 0.6)}"/>`;
   }
 
-  // ---- 手（手袋） ----
-  const hand = a.gloves ? a.glovesColor : skin;
-  s += `<circle cx="19.5" cy="125" r="5.5" fill="${hand}" stroke="${OUTLINE}" stroke-width="1.6"/>`;
-  s += `<circle cx="80.5" cy="125" r="5.5" fill="${hand}" stroke="${OUTLINE}" stroke-width="1.6"/>`;
+  // ---- 手袋 ----
+  if (a.gloves) {
+    s += `<g fill="${a.glovesColor}"><circle cx="47.5" cy="133" r="7.5"/><circle cx="112.5" cy="133" r="7.5"/></g>`;
+    s += `<g fill="${dk(a.glovesColor, 0.18)}"><rect x="40" y="126" width="15" height="3.5" rx="1.5"/><rect x="105" y="126" width="15" height="3.5" rx="1.5"/></g>`;
+  }
 
-  // ---- マフラー ----
+  // ---- マフラー（首に巻いて前に垂らす） ----
   if (a.muffler) {
     const M = a.mufflerColor;
-    s += shape('M52,66 L61,66 L62,96 L53,96 Z', M, 'knit', 1.6);
-    s += detail('M54,96 V100', 1) + detail('M57.5,96 V100', 1) + detail('M61,96 V100', 1);
-    s += shape('M36,58 Q50,64 64,58 L65,68 Q50,74 35,68 Z', M, 'knit', 1.6);
+    s += wear('<rect x="62" y="58" width="36" height="12" rx="6"/><rect x="85" y="64" width="11" height="34" rx="4"/>', M, 'knit', false);
+    s += `<path d="M70 58.5v11M78 58.5v11M85.5 76h10M85.5 86h10" stroke="${lt(M, 0.6)}" stroke-width="2"/>`;
+    s += `<path d="M87 97v6M89.7 97v6M92.4 97v6M95 97v6" stroke="${M}" stroke-width="1.3" stroke-linecap="round"/>`;
   }
-
-  // ---- 頭・顔 ----
-  s += `<ellipse cx="50" cy="36" rx="23" ry="23" fill="${skin}" stroke="${OUTLINE}" stroke-width="1.8"/>`;
-  s += `<path d="M27,40 Q25,12 50,12 Q75,12 73,40 Q68,26 54,26 Q44,27 40,32 Q34,30 27,40 Z" fill="${a.hair}" stroke="${OUTLINE}" stroke-width="1.8" stroke-linejoin="round"/>`;
-  s += `<ellipse cx="41" cy="41" rx="2.3" ry="2.8" fill="${OUTLINE}"/><ellipse cx="59" cy="41" rx="2.3" ry="2.8" fill="${OUTLINE}"/>`;
-  const blush = mix(skin, '#ff7a8a', 0.45);
-  s += `<ellipse cx="36" cy="48" rx="3.6" ry="2.2" fill="${blush}"/><ellipse cx="64" cy="48" rx="3.6" ry="2.2" fill="${blush}"/>`;
-  s += detail('M47,49 Q50,52 53,49', 1.3);
 
   // ---- ニット帽 ----
   if (a.hat) {
     const H = a.hatColor;
-    s += shape('M26,34 Q26,9 50,9 Q74,9 74,34 Z', H, 'knit', 1.8);
-    s += shape('M25,29 L75,29 L75,37 L25,37 Z', shade(H, -0.12), 'knit', 1.6);
-    s += `<circle cx="50" cy="7" r="6" fill="${shade(H, 0.5)}" stroke="${OUTLINE}" stroke-width="1.6"/>`;
+    s += wear('<path d="M61 37q-1-20 19-20q20 0 19 20z"/>', H, 'knit', false);
+    s += rib(59, 33, 42, 8, H);
+    s += `<circle cx="80" cy="15" r="5.5" fill="${lt(H, 0.5)}"/>`;
   }
 
-  return `<div class="avatar avatar-${size}"><svg viewBox="0 0 100 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="服装アバター">` +
+  // 少し余白を削って表示（帽子のポンポンが入る範囲）
+  return `<div class="avatar avatar-${size}"><svg viewBox="28 8 104 202" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="服装アバター">` +
     (defs.length ? `<defs>${defs.join('')}</defs>` : '') + s + '</svg></div>';
 }
 
@@ -370,6 +387,7 @@ function normalizeItems(raw) {
     else if (typeof def === 'boolean') out[k] = r[k] === true;
     else out[k] = def;
   }
+  out.hairStyle = Object.prototype.hasOwnProperty.call(HAIR_STYLES, r.hairStyle) ? r.hairStyle : DEFAULT_ITEMS.hairStyle;
   out.top = pick(r.top, TOPS, DEFAULT_ITEMS.top);
   out.outer = pick(r.outer, OUTERS, DEFAULT_ITEMS.outer);
   out.bottom = pick(r.bottom, BOTTOMS, DEFAULT_ITEMS.bottom);
@@ -660,7 +678,7 @@ async function deletePost(id) {
 // ---------------------------------------------------------
 const ED_FIELDS = ['top', 'topMat', 'topColor', 'outer', 'outerMat', 'outerColor',
   'bottom', 'bottomMat', 'bottomColor', 'hat', 'hatColor', 'muffler', 'mufflerColor',
-  'gloves', 'glovesColor', 'skin', 'hair', 'shoes'];
+  'gloves', 'glovesColor', 'skin', 'hair', 'hairStyle', 'shoes'];
 
 function setupEditorOptions() {
   fillSelect($('ed-top'), TOPS);
@@ -669,6 +687,7 @@ function setupEditorOptions() {
   fillSelect($('ed-topMat'), MATERIALS);
   fillSelect($('ed-outerMat'), MATERIALS);
   fillSelect($('ed-bottomMat'), MATERIALS);
+  fillSelect($('ed-hairStyle'), HAIR_STYLES);
 }
 
 function writeEditor(items) {
@@ -702,7 +721,7 @@ function currentSuggestItems() {
   const s = suggestFor(state.weather.slots.day);
   // 肌・髪・靴は今の設定を引き継ぐ
   const cur = readEditor();
-  return { ...s.items, skin: cur.skin, hair: cur.hair, shoes: cur.shoes };
+  return { ...s.items, skin: cur.skin, hair: cur.hair, hairStyle: cur.hairStyle, shoes: cur.shoes };
 }
 
 function openOutfitModal() {

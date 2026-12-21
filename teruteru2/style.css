@@ -186,9 +186,9 @@ textarea { resize: vertical; }
 /* ---------- アバター（ドット絵） ---------- */
 .avatar { display: grid; place-items: center; margin: 6px auto; }
 .avatar svg { display: block; overflow: visible; }
-.avatar-sm svg { width: 48px; height: 96px; }
-.avatar-md svg { width: 64px; height: 128px; }
-.avatar-lg svg { width: 112px; height: 224px; }
+.avatar-sm svg { width: 48px; height: 93px; }
+.avatar-md svg { width: 72px; height: 140px; }
+.avatar-lg svg { width: 112px; height: 218px; }
 
 /* ---------- セグメント ---------- */
 .seg { display: inline-flex; background: #f0f4f8; border-radius: 10px; padding: 3px; }
@@ -277,11 +277,11 @@ textarea { resize: vertical; }
   .suggest-list { gap: 6px; }
   .suggest { padding: 8px 4px; }
   .suggest-text { font-size: 0.75rem; }
-  .avatar-md svg { width: 56px; height: 112px; }
+  .avatar-md svg { width: 60px; height: 117px; }
   .feed { grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .editor { grid-template-columns: 1fr; }
   .editor-preview { position: static; flex-direction: row; justify-content: center; }
-  .avatar-lg svg { width: 88px; height: 176px; }
+  .avatar-lg svg { width: 88px; height: 171px; }
   .modal { padding: 0; }
   .modal-body { border-radius: 0; min-height: 100%; }
 }
