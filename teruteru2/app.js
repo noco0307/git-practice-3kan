@@ -74,6 +74,8 @@ const state = {
   range: 'today',
   loadedUserId: null,
   editorItems: { ...DEFAULT_ITEMS },
+  posts: new Map(), // 表示中の投稿（id → 投稿＋ニックネーム・いいね情報）
+  openPostId: null,
 };
 
 // ---------------------------------------------------------
@@ -141,11 +143,11 @@ function translateError(err) {
 }
 
 // ---------------------------------------------------------
-// ドット絵アバター描画
+// アバター描画（のっぺりした塗り＋輪郭線で服の形と素材を表現）
+//   viewBox 100×200 のSVG。服の形は輪郭線、素材は薄い模様で表す
 // ---------------------------------------------------------
-const AV_W = 16;
-const AV_H = 34;
-const AV_OY = 2; // 帽子のポンポン用に上へ2マス余白
+const OUTLINE = '#3d3548';
+let avatarSeq = 0; // SVG内パターンIDの重複防止用
 
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -164,28 +166,196 @@ function mix(a, b, t) {
   const A = hexToRgb(a); const B = hexToRgb(b);
   return rgbToHex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
 }
-// 座標から決まる疑似乱数（0〜1）
-function hash(x, y) {
-  const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-  return s - Math.floor(s);
+// 色が暗いかどうか（模様の線を白にするか黒にするかの判定）
+function isDark(hex) {
+  const [r, g, b] = hexToRgb(hex);
+  return (r * 299 + g * 587 + b * 114) / 1000 < 110;
 }
 
-// 素材ごとの「質感」パターン
-function tex(mat, c, x, y) {
-  const h = hash(x, y);
+// 素材ごとの模様（SVGパターン）。ink は線の色
+function materialPattern(id, mat, ink) {
+  const w = ink === '#ffffff' ? 0.35 : 0.22; // 線の濃さ
+  const line = (d, sw = 0.8) => `<path d="${d}" stroke="${ink}" stroke-opacity="${w}" stroke-width="${sw}" fill="none"/>`;
+  const dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${ink}" fill-opacity="${w}"/>`;
+  let size = 6; let body = '';
   switch (mat) {
-    case 'linen':   return (x % 3 === 0 || y % 3 === 0) ? shade(c, 0.1) : (h > 0.8 ? shade(c, -0.05) : c);
-    case 'denim':   return ((x + y) % 3 === 0) ? shade(c, -0.14) : (h > 0.9 ? shade(c, 0.2) : c);
-    case 'knit':    return ((x + (y % 2)) % 2 === 0) ? shade(c, -0.12) : shade(c, 0.04);
-    case 'wool':    return h < 0.22 ? shade(c, -0.12) : (h > 0.85 ? shade(c, 0.12) : c);
-    case 'fleece':  return h > 0.55 ? shade(c, 0.14) : shade(c, 0.04);
-    case 'down':    return y % 3 === 0 ? shade(c, -0.22) : (y % 3 === 1 ? shade(c, 0.14) : c);
-    case 'leather': return h > 0.92 ? shade(c, 0.3) : ((x + y * 2) % 7 === 0 ? shade(c, 0.12) : shade(c, -0.06));
-    case 'nylon':   return y % 2 === 0 ? (x % 4 === 1 ? shade(c, 0.22) : shade(c, 0.08)) : c;
-    case 'hair':    return x % 3 === 0 ? shade(c, 0.1) : c;
-    case 'cotton':
-    default:        return h > 0.86 ? shade(c, 0.06) : c;
+    case 'knit':    size = 4;  body = line('M2,0 V4', 1.1); break;                               // 縦のリブ編み
+    case 'denim':   size = 4;  body = line('M0,4 L4,0') + line('M-1,1 L1,-1') + line('M3,5 L5,3'); break; // 綾織りの斜線
+    case 'linen':   size = 5;  body = line('M0,2.5 H5', 0.5) + line('M2.5,0 V5', 0.5); break;   // ざっくりした格子
+    case 'wool':    size = 7;  body = dot(1.5, 2, 0.7) + dot(5, 5.5, 0.6) + dot(4.5, 1, 0.4); break; // 粒感
+    case 'fleece':  size = 6;  body = `<circle cx="3" cy="3" r="1.6" fill="none" stroke="${ink}" stroke-opacity="${w}" stroke-width="0.6"/>`; break; // もこもこ
+    case 'down':    size = 12; body = line('M0,11 Q6,13 12,11', 0.9); break;                    // キルティング
+    case 'leather': size = 16; body = line('M2,14 L8,4', 1.6); break;                           // ツヤの反射
+    case 'nylon':   size = 6;  body = line('M0,3 H6', 0.5); break;                             // 光沢の筋
+    default: return ''; // 綿：無地
   }
+  return `<pattern id="${id}" width="${size}" height="${size}" patternUnits="userSpaceOnUse">${body}</pattern>`;
+}
+
+function renderAvatar(raw, size = 'md') {
+  const a = normalizeItems(raw);
+  const uid = 'av' + (++avatarSeq);
+  const defs = [];
+  const patternFor = (mat, color) => {
+    const ink = isDark(color) ? '#ffffff' : '#000000';
+    const id = `${uid}-${mat}-${ink === '#ffffff' ? 'w' : 'k'}`;
+    if (!defs.some((d) => d.includes(`id="${id}"`))) {
+      const p = materialPattern(id, mat, ink);
+      if (!p) return null;
+      defs.push(p);
+    }
+    return id;
+  };
+
+  // 塗り → 素材の模様 → 輪郭線 の順で重ねる
+  const shape = (d, color, mat, sw = 1.8) => {
+    const pid = mat ? patternFor(mat, color) : null;
+    return `<path d="${d}" fill="${color}"/>` +
+      (pid ? `<path d="${d}" fill="url(#${pid})"/>` : '') +
+      `<path d="${d}" fill="none" stroke="${OUTLINE}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  };
+  const detail = (d, sw = 1.2, color = OUTLINE) =>
+    `<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const button = (x, y, color) => `<circle cx="${x}" cy="${y}" r="1.7" fill="${color}" stroke="${OUTLINE}" stroke-width="0.8"/>`;
+  const mirror = (d) => d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (_, x, y) => `${100 - Number(x)},${y}`);
+  const both = (d, color, mat, sw) => shape(d, color, mat, sw) + shape(mirror(d), color, mat, sw);
+  const bothDetail = (d, sw, color) => detail(d, sw, color) + detail(mirror(d), sw, color);
+
+  const skin = a.skin;
+  let s = '';
+
+  // ---- 脚・靴 ----
+  s += shape('M35,118 L49,118 L49,178 L35,178 Z', skin);
+  s += shape('M51,118 L65,118 L65,178 L51,178 Z', skin);
+  s += shape('M33,176 L49,176 Q50,176 50,180 L50,186 Q50,188 48,188 L31,188 Q29,188 29,185 Q29,178 33,176 Z', a.shoes);
+  s += shape(mirror('M33,176 L49,176 Q50,176 50,180 L50,186 Q50,188 48,188 L31,188 Q29,188 29,185 Q29,178 33,176 Z'), a.shoes);
+
+  // ---- ボトムス ----
+  const B = a.bottomColor; const bm = a.bottomMat;
+  if (a.bottom === 'pants') {
+    s += shape('M33,114 L67,114 L67,177 L51,177 L50,132 L49,177 L33,177 Z', B, bm);
+    s += detail('M33,121 H67');
+    if (bm === 'denim') s += detail('M37,125 Q40,131 44,130', 0.9, '#e8c26a') + detail(mirror('M37,125 Q40,131 44,130'), 0.9, '#e8c26a');
+  } else if (a.bottom === 'shorts') {
+    s += shape('M33,114 L67,114 L69,144 L51,144 L50,128 L49,144 L31,144 Z', B, bm);
+    s += detail('M33,121 H67');
+  } else if (a.bottom === 'skirt') {
+    s += shape('M34,114 L66,114 L75,150 L25,150 Z', B, bm);
+    s += detail('M42,121 L38,150') + detail('M50,121 V150') + detail('M58,121 L62,150');
+  } else if (a.bottom === 'longskirt') {
+    s += shape('M34,114 L66,114 L74,172 L26,172 Z', B, bm);
+    s += detail('M43,121 L39,172') + detail('M57,121 L61,172');
+  }
+
+  // ---- 腕（素肌）・首 ----
+  const ARM = 'M31,69 L23,72 Q18,74 17,81 L14,121 L25,122 L28,86 Z';
+  s += both(ARM, skin);
+  s += shape('M45,54 L55,54 L55,68 L45,68 Z', skin);
+
+  // ---- トップス ----
+  const T = a.topColor; const tm = a.topMat;
+  const TORSO = 'M30,71 Q30,66 36,66 L43,66 Q50,72 57,66 L64,66 Q70,66 70,71 L68,122 L32,122 Z';
+  const SHORT = 'M31,69 L23,72 Q18,74 17,81 L16,93 L28,94 L29,86 Z';
+  const longSleeve = a.top !== 'tshirt';
+  s += both(longSleeve ? ARM : SHORT, T, tm);
+  s += shape(TORSO, T, tm);
+  if (a.top === 'tshirt' || a.top === 'longsleeve') {
+    s += detail('M43,66 Q50,75 57,66', 1.4);
+    if (longSleeve) s += bothDetail('M15,115 L25,116', 1.1);
+  } else if (a.top === 'shirt') {
+    const light = shade(T, 0.35);
+    s += shape('M43,66 L50,77 L41,73 Z', light) + shape('M57,66 L50,77 L59,73 Z', light);
+    s += detail('M50,77 V122', 1.1);
+    s += button(50, 88, light) + button(50, 100, light) + button(50, 112, light);
+    s += bothDetail('M15,114 L25,115', 1.1);
+  } else if (a.top === 'knit') {
+    s += detail('M42,66 Q50,76 58,66', 1.4) + detail('M44,66 Q50,73 56,66', 1);
+    s += detail('M32,115 H68', 1.1);
+    s += bothDetail('M15,114 L25,115', 1.1);
+  } else if (a.top === 'hoodie') {
+    s += shape('M38,66 Q50,84 62,66 Q56,62 50,62 Q44,62 38,66 Z', shade(T, -0.12));
+    s += detail('M46,74 V90', 1) + detail('M54,74 V90', 1);
+    s += shape('M38,98 L62,98 L65,114 L35,114 Z', T, tm, 1.2);
+    s += detail('M32,115 H68', 1.1);
+    s += bothDetail('M15,114 L25,115', 1.1);
+  }
+
+  // ---- アウター ----
+  if (a.outer !== 'none') {
+    const O = a.outerColor; const om = a.outerMat;
+    const dark = shade(O, -0.18);
+    if (a.outer === 'down') {
+      const PUFF = 'M32,68 L21,71 Q14,74 14,83 L12,121 L26,123 L29,88 Z';
+      s += both(PUFF, O, om);
+      s += bothDetail('M13,96 Q20,99 28,97', 1) + bothDetail('M12,110 Q19,113 27,111', 1);
+      s += shape('M28,70 Q28,64 36,63 L64,63 Q72,64 72,70 L73,128 Q50,132 27,128 Z', O, om);
+      [82, 96, 110].forEach((y) => { s += detail(`M28,${y} Q50,${y + 5} 72,${y}`, 1.1); });
+      s += shape('M39,57 L61,57 L62,68 L38,68 Z', O, null, 1.6);
+      s += detail('M50,68 V130', 1.1);
+    } else {
+      s += both(ARM, O, om);
+      s += bothDetail('M15,113 L25,114', 1.1);
+      if (a.outer === 'cardigan') {
+        s += shape('M30,71 Q30,66 36,66 L43,66 L47,122 L32,122 Z', O, om);
+        s += shape(mirror('M30,71 Q30,66 36,66 L43,66 L47,122 L32,122 Z'), O, om);
+        s += button(45, 88, shade(O, 0.45)) + button(45.6, 100, shade(O, 0.45)) + button(46.2, 112, shade(O, 0.45));
+      } else if (a.outer === 'jacket') {
+        const PANEL = 'M30,71 Q30,66 36,66 L43,66 L48,96 L46,123 L32,123 Z';
+        s += shape(PANEL, O, om) + shape(mirror(PANEL), O, om);
+        s += shape('M43,66 L37,67 L46,88 L48,96 Z', dark, null, 1.2);
+        s += shape(mirror('M43,66 L37,67 L46,88 L48,96 Z'), dark, null, 1.2);
+        s += detail('M34,108 H43', 1) + detail('M57,108 H66', 1);
+        s += button(46.5, 104, dark);
+      } else if (a.outer === 'trench' || a.outer === 'coat') {
+        const len = a.outer === 'trench' ? 152 : 158;
+        s += shape(`M30,71 Q30,66 36,66 L64,66 Q70,66 70,71 L73,${len} L27,${len} Z`, O, om);
+        s += shape('M36,66 L43,66 L50,82 L42,90 Z', dark, null, 1.2);
+        s += shape(mirror('M36,66 L43,66 L50,82 L42,90 Z'), dark, null, 1.2);
+        if (a.outer === 'trench') {
+          s += detail(`M55,82 V${len}`, 1.1);
+          s += shape('M29,103 L71,103 L71,110 L29,110 Z', dark, null, 1.2);
+          s += `<rect x="52" y="102" width="7" height="9" rx="1" fill="none" stroke="#d7b46a" stroke-width="1.4"/>`;
+          [[44, 90], [60, 90], [44, 120], [60, 120]].forEach(([x, y]) => { s += button(x, y, dark); });
+        } else {
+          s += detail(`M50,82 V${len}`, 1.1);
+          [92, 108, 124, 140].forEach((y) => { s += button(54, y, dark); });
+          s += detail('M33,126 H42', 1) + detail('M58,126 H67', 1);
+        }
+      }
+    }
+  }
+
+  // ---- 手（手袋） ----
+  const hand = a.gloves ? a.glovesColor : skin;
+  s += `<circle cx="19.5" cy="125" r="5.5" fill="${hand}" stroke="${OUTLINE}" stroke-width="1.6"/>`;
+  s += `<circle cx="80.5" cy="125" r="5.5" fill="${hand}" stroke="${OUTLINE}" stroke-width="1.6"/>`;
+
+  // ---- マフラー ----
+  if (a.muffler) {
+    const M = a.mufflerColor;
+    s += shape('M52,66 L61,66 L62,96 L53,96 Z', M, 'knit', 1.6);
+    s += detail('M54,96 V100', 1) + detail('M57.5,96 V100', 1) + detail('M61,96 V100', 1);
+    s += shape('M36,58 Q50,64 64,58 L65,68 Q50,74 35,68 Z', M, 'knit', 1.6);
+  }
+
+  // ---- 頭・顔 ----
+  s += `<ellipse cx="50" cy="36" rx="23" ry="23" fill="${skin}" stroke="${OUTLINE}" stroke-width="1.8"/>`;
+  s += `<path d="M27,40 Q25,12 50,12 Q75,12 73,40 Q68,26 54,26 Q44,27 40,32 Q34,30 27,40 Z" fill="${a.hair}" stroke="${OUTLINE}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  s += `<ellipse cx="41" cy="41" rx="2.3" ry="2.8" fill="${OUTLINE}"/><ellipse cx="59" cy="41" rx="2.3" ry="2.8" fill="${OUTLINE}"/>`;
+  const blush = mix(skin, '#ff7a8a', 0.45);
+  s += `<ellipse cx="36" cy="48" rx="3.6" ry="2.2" fill="${blush}"/><ellipse cx="64" cy="48" rx="3.6" ry="2.2" fill="${blush}"/>`;
+  s += detail('M47,49 Q50,52 53,49', 1.3);
+
+  // ---- ニット帽 ----
+  if (a.hat) {
+    const H = a.hatColor;
+    s += shape('M26,34 Q26,9 50,9 Q74,9 74,34 Z', H, 'knit', 1.8);
+    s += shape('M25,29 L75,29 L75,37 L25,37 Z', shade(H, -0.12), 'knit', 1.6);
+    s += `<circle cx="50" cy="7" r="6" fill="${shade(H, 0.5)}" stroke="${OUTLINE}" stroke-width="1.6"/>`;
+  }
+
+  return `<div class="avatar avatar-${size}"><svg viewBox="0 0 100 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="服装アバター">` +
+    (defs.length ? `<defs>${defs.join('')}</defs>` : '') + s + '</svg></div>';
 }
 
 // DBから来たデータを安全な値に正規化（色や種類を検証）
@@ -209,168 +379,6 @@ function normalizeItems(raw) {
   return out;
 }
 
-function renderAvatar(raw, size = 'md') {
-  const a = normalizeItems(raw);
-  const g = Array.from({ length: AV_H }, () => Array(AV_W).fill(null));
-  const put = (x, y, c) => {
-    const yy = y + AV_OY;
-    if (x >= 0 && x < AV_W && yy >= 0 && yy < AV_H) g[yy][x] = c;
-  };
-  const fill = (x0, y0, x1, y1, c) => {
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(x, y, typeof c === 'function' ? c(x, y) : c);
-  };
-
-  const skin = a.skin;
-  const skinD = shade(skin, -0.14);
-
-  // --- 頭・顔 ---
-  fill(4, 0, 11, 7, skin);
-  fill(4, 0, 11, 1, (x, y) => tex('hair', a.hair, x, y));
-  [[4, 2], [5, 2], [10, 2], [11, 2], [4, 3], [11, 3], [7, 2]].forEach(([x, y]) => put(x, y, a.hair));
-  put(5, 4, '#ffffff'); put(6, 4, '#2b2b3a');
-  put(9, 4, '#2b2b3a'); put(10, 4, '#ffffff');
-  const blush = mix(skin, '#ff7a8a', 0.4);
-  put(5, 5, blush); put(10, 5, blush);
-  put(7, 6, skinD); put(8, 6, skinD);
-
-  // --- 腕・脚（素肌） ---
-  fill(0, 8, 3, 19, skin);
-  fill(12, 8, 15, 19, skin);
-  fill(4, 20, 11, 29, skin);
-  put(7, 25, skinD); put(8, 25, skinD);
-
-  // --- 靴 ---
-  const sh = (x, y) => (y === 31 ? shade(a.shoes, -0.25) : a.shoes);
-  fill(4, 30, 7, 31, sh); fill(8, 30, 11, 31, sh);
-  put(5, 30, shade(a.shoes, 0.2)); put(9, 30, shade(a.shoes, 0.2));
-
-  // --- ボトムス ---
-  const bc = (x, y) => tex(a.bottomMat, a.bottomColor, x, y);
-  const bD = shade(a.bottomColor, -0.2);
-  if (a.bottom === 'shorts') {
-    fill(4, 20, 11, 23, bc);
-    fill(4, 20, 11, 20, bD);
-    put(7, 22, bD); put(7, 23, bD);
-  } else if (a.bottom === 'pants') {
-    fill(4, 20, 11, 29, bc);
-    fill(4, 20, 11, 20, bD);
-    for (let y = 22; y <= 29; y++) put(7, y, shade(a.bottomColor, -0.12));
-    fill(4, 29, 7, 29, bD); fill(8, 29, 11, 29, bD);
-  } else if (a.bottom === 'skirt') {
-    fill(4, 20, 11, 24, bc);
-    put(3, 24, bc(3, 24)); put(12, 24, bc(12, 24));
-    fill(3, 24, 12, 24, (x) => shade(a.bottomColor, x % 2 ? -0.12 : 0));
-  } else if (a.bottom === 'longskirt') {
-    fill(4, 20, 11, 28, bc);
-    fill(3, 24, 3, 28, bc); fill(12, 24, 12, 28, bc);
-    for (let y = 22; y <= 28; y++) { put(6, y, shade(a.bottomColor, -0.1)); put(9, y, shade(a.bottomColor, -0.1)); }
-  }
-
-  // --- トップス ---
-  const T = a.topColor;
-  const tc = (x, y) => tex(a.topMat, T, x, y);
-  const tD = shade(T, -0.18);
-  const sleeveEnd = a.top === 'tshirt' ? 10 : 18;
-  fill(4, 8, 11, 19, tc);
-  fill(0, 8, 3, sleeveEnd, tc);
-  fill(12, 8, 15, sleeveEnd, tc);
-  if (a.top === 'tshirt' || a.top === 'longsleeve') {
-    put(7, 8, skin); put(8, 8, skin); put(6, 8, tD); put(9, 8, tD);
-    fill(0, sleeveEnd, 3, sleeveEnd, tD); fill(12, sleeveEnd, 15, sleeveEnd, tD);
-  } else if (a.top === 'shirt') {
-    const light = shade(T, 0.35);
-    put(5, 8, light); put(6, 8, light); put(9, 8, light); put(10, 8, light);
-    put(7, 8, skin); put(8, 8, skin);
-    for (let y = 9; y <= 19; y++) put(7, y, shade(T, 0.12));
-    [11, 14, 17].forEach((y) => put(7, y, '#f6f6f6'));
-    fill(0, 18, 3, 18, light); fill(12, 18, 15, 18, light);
-  } else if (a.top === 'knit') {
-    fill(5, 8, 10, 8, tD);
-    fill(4, 19, 11, 19, tD);
-    fill(0, 18, 3, 18, tD); fill(12, 18, 15, 18, tD);
-  } else if (a.top === 'hoodie') {
-    fill(4, 8, 11, 8, tD);
-    put(6, 9, '#f4f4f4'); put(6, 10, '#f4f4f4'); put(9, 9, '#f4f4f4'); put(9, 10, '#f4f4f4');
-    fill(5, 15, 10, 15, tD); put(5, 16, tD); put(10, 16, tD); put(5, 17, tD); put(10, 17, tD);
-    fill(4, 19, 11, 19, tD);
-    fill(0, 18, 3, 18, tD); fill(12, 18, 15, 18, tD);
-  }
-
-  // --- アウター ---
-  if (a.outer !== 'none') {
-    const O = a.outerColor;
-    const oc = (x, y) => tex(a.outerMat, O, x, y);
-    const oD = shade(O, -0.22);
-    fill(0, 8, 3, 18, oc); fill(12, 8, 15, 18, oc);
-    fill(0, 18, 3, 18, oD); fill(12, 18, 15, 18, oD);
-
-    if (a.outer === 'cardigan') {
-      fill(4, 8, 6, 19, oc); fill(9, 8, 11, 19, oc);
-      [10, 13, 16].forEach((y) => put(6, y, shade(O, 0.4)));
-      fill(4, 19, 6, 19, oD); fill(9, 19, 11, 19, oD);
-    } else if (a.outer === 'jacket') {
-      fill(4, 8, 6, 19, oc); fill(9, 8, 11, 19, oc);
-      for (let y = 8; y <= 10; y++) { put(6, y, oD); put(9, y, oD); }
-      put(5, 16, oD); put(10, 16, oD);
-      put(6, 14, shade(O, 0.4));
-    } else if (a.outer === 'trench') {
-      fill(4, 8, 11, 25, oc);
-      fill(5, 8, 10, 8, oD); put(7, 8, tc(7, 8)); put(8, 8, tc(8, 8));
-      fill(4, 15, 11, 15, shade(O, -0.3)); put(7, 15, '#c9a46a'); put(8, 15, '#c9a46a');
-      [[6, 10], [9, 10], [6, 12], [9, 12]].forEach(([x, y]) => put(x, y, shade(O, -0.35)));
-      for (let y = 16; y <= 25; y++) put(8, y, oD);
-    } else if (a.outer === 'coat') {
-      fill(4, 8, 11, 25, oc);
-      fill(5, 8, 10, 8, oD);
-      for (let y = 9; y <= 25; y++) put(7, y, shade(O, -0.14));
-      [11, 14, 17, 20].forEach((y) => put(8, y, shade(O, -0.4)));
-    } else if (a.outer === 'down') {
-      fill(4, 8, 11, 21, oc);
-      fill(4, 8, 11, 8, shade(O, -0.1));
-      for (let y = 9; y <= 21; y++) put(7, y, shade(O, -0.3));
-      fill(4, 21, 11, 21, oD);
-    }
-  }
-
-  // --- 小物 ---
-  if (a.muffler) {
-    const M = a.mufflerColor;
-    fill(4, 8, 11, 9, (x, y) => tex('knit', M, x, y));
-    fill(9, 10, 10, 13, (x, y) => tex('knit', M, x, y));
-    put(9, 14, shade(M, 0.3)); put(10, 14, shade(M, 0.3));
-  }
-  if (a.gloves) {
-    fill(0, 19, 3, 19, a.glovesColor); fill(12, 19, 15, 19, a.glovesColor);
-  }
-  if (a.hat) {
-    const H = a.hatColor;
-    fill(3, 0, 12, 2, (x, y) => tex('knit', H, x, y));
-    fill(3, 2, 12, 2, shade(H, -0.2));
-    const pom = shade(H, 0.55);
-    fill(7, -2, 8, -1, pom);
-  }
-
-  // 端に軽い陰影（立体感）
-  for (let y = 0; y < AV_H; y++) {
-    if (g[y][0]) g[y][0] = shade(g[y][0], -0.08);
-    if (g[y][15]) g[y][15] = shade(g[y][15], -0.08);
-  }
-
-  // SVG化（同じ色が横に続く部分はまとめる）
-  let rects = '';
-  for (let y = 0; y < AV_H; y++) {
-    let x = 0;
-    while (x < AV_W) {
-      const c = g[y][x];
-      if (!c) { x++; continue; }
-      let w = 1;
-      while (x + w < AV_W && g[y][x + w] === c) w++;
-      rects += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${c}"/>`;
-      x += w;
-    }
-  }
-  return `<div class="avatar avatar-${size}"><svg viewBox="0 0 ${AV_W} ${AV_H}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="服装アバター">${rects}</svg></div>`;
-}
 
 function itemsSummary(raw) {
   const a = normalizeItems(raw);
@@ -487,91 +495,162 @@ function renderWeather() {
 }
 
 // ---------------------------------------------------------
-// みんなの服装（フィード）
+// みんなの服装（フィード）・自分の投稿・投稿の詳細
 // ---------------------------------------------------------
+// 投稿・ニックネーム・いいねを別々に取得して組み合わせる
+// （テーブル同士の結合に頼らないので、つながり方の設定に左右されない）
 async function loadFeed() {
   const feed = $('feed');
   feed.innerHTML = '<p class="muted">読み込み中…</p>';
 
   let q = sb.from('outfits')
-    .select('id, user_id, region, outfit_date, items, comment, temp_max, temp_min, created_at, profiles(nickname), likes(count)')
-    .eq('region', state.profile.region)
+    .select('id, user_id, region, outfit_date, items, comment, temp_max, temp_min, created_at')
     .order('created_at', { ascending: false })
     .limit(60);
 
-  q = state.range === 'today' ? q.eq('outfit_date', jstDate()) : q.gte('outfit_date', jstDate(-6));
+  if (state.range === 'mine') q = q.eq('user_id', state.user.id);
+  else {
+    q = q.eq('region', state.profile.region);
+    q = state.range === 'today' ? q.eq('outfit_date', jstDate()) : q.gte('outfit_date', jstDate(-6));
+  }
 
   const { data: posts, error } = await q;
   if (error) {
     console.error(error);
-    feed.innerHTML = `<p class="muted">${escapeHtml(translateError(error))}</p>`;
+    feed.innerHTML = `<p class="muted">投稿を読み込めませんでした：${escapeHtml(translateError(error))}</p>`;
     return;
   }
   if (!posts.length) {
-    feed.innerHTML = '<p class="muted">まだ投稿がありません。右下の「＋ 服装を登録」から最初の投稿をしてみよう！</p>';
+    feed.innerHTML = state.range === 'mine'
+      ? '<p class="muted">まだ服装を登録していません。右下の「＋ 服装を登録」から登録してみよう！</p>'
+      : `<p class="muted">${state.range === 'today' ? 'きょうは' : 'この7日間は'}まだ投稿がありません。右下の「＋ 服装を登録」から最初の投稿をしてみよう！</p>`;
     return;
   }
 
-  // 自分がいいね済みの投稿を取得
+  // ニックネームといいねをまとめて取得
   const ids = posts.map((p) => p.id);
-  const { data: myLikes } = await sb.from('likes')
-    .select('outfit_id')
-    .eq('user_id', state.user.id)
-    .in('outfit_id', ids);
-  const likedSet = new Set((myLikes || []).map((l) => l.outfit_id));
+  const userIds = [...new Set(posts.map((p) => p.user_id))];
+  const [profRes, likeRes] = await Promise.all([
+    sb.from('profiles').select('id, nickname').in('id', userIds),
+    sb.from('likes').select('outfit_id, user_id').in('outfit_id', ids),
+  ]);
+  if (profRes.error) console.error(profRes.error);
+  if (likeRes.error) console.error(likeRes.error);
 
-  feed.innerHTML = posts.map((p) => {
-    const mine = p.user_id === state.user.id;
-    const liked = likedSet.has(p.id);
-    const count = (p.likes && p.likes[0] && p.likes[0].count) || 0;
-    const name = (p.profiles && p.profiles.nickname) || 'ななし';
-    const time = new Intl.DateTimeFormat('ja-JP', {
-      timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
-    }).format(new Date(p.created_at));
-    const tempText = (p.temp_max != null && p.temp_min != null) ? `${p.temp_min}〜${p.temp_max}℃` : '';
-    return `
-      <article class="post ${mine ? 'mine' : ''}" data-id="${p.id}">
-        <div class="post-avatar">${renderAvatar(p.items, 'md')}</div>
-        <div class="post-name">${escapeHtml(name)}${mine ? '（自分）' : ''}</div>
-        <div class="post-meta">${escapeHtml(time)} ${escapeHtml(tempText)}</div>
-        <p class="post-items">${escapeHtml(itemsSummary(p.items))}</p>
-        ${p.comment ? `<p class="post-comment">${escapeHtml(p.comment)}</p>` : ''}
-        <div class="post-actions">
-          <button class="like-btn ${liked ? 'liked' : ''}" data-like="${p.id}" data-liked="${liked}" data-count="${count}" type="button"
-            ${mine ? 'disabled title="自分の投稿にはいいねできません"' : ''} aria-pressed="${liked}">
-            ${liked ? '♥' : '♡'} <span>${count}</span>
-          </button>
-          ${mine ? `<button class="del-btn" data-del="${p.id}" type="button">削除</button>` : ''}
-        </div>
-      </article>`;
-  }).join('');
+  const names = new Map((profRes.data || []).map((p) => [p.id, p.nickname]));
+  state.posts = new Map();
+  posts.forEach((p) => {
+    const likes = (likeRes.data || []).filter((l) => l.outfit_id === p.id);
+    state.posts.set(p.id, {
+      ...p,
+      nickname: names.get(p.user_id) || 'ななし',
+      likeCount: likes.length,
+      liked: likes.some((l) => l.user_id === state.user.id),
+      mine: p.user_id === state.user.id,
+    });
+  });
+
+  feed.innerHTML = posts.map((p) => postCard(state.posts.get(p.id))).join('');
 }
 
-async function toggleLike(btn) {
-  const id = Number(btn.dataset.like);
-  const liked = btn.dataset.liked === 'true';
-  let count = Number(btn.dataset.count);
-  btn.disabled = true;
+function postTime(p) {
+  return new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  }).format(new Date(p.created_at));
+}
 
-  const { error } = liked
+function likeButton(p, big = false) {
+  return `<button class="like-btn ${p.liked ? 'liked' : ''} ${big ? 'like-btn-lg' : ''}" data-like="${p.id}" type="button"
+    ${p.mine ? 'disabled title="自分の投稿にはいいねできません"' : ''} aria-pressed="${p.liked}"
+    aria-label="いいね">${p.liked ? '♥' : '♡'} <span>${p.likeCount}</span>${big && !p.mine ? (p.liked ? ' いいね済み' : ' いいね') : ''}</button>`;
+}
+
+function postCard(p) {
+  const tempText = (p.temp_max != null && p.temp_min != null) ? `${p.temp_min}〜${p.temp_max}℃` : '';
+  return `
+    <article class="post ${p.mine ? 'mine' : ''}" data-open="${p.id}" tabindex="0" role="button" aria-label="${escapeHtml(p.nickname)}さんの服装を見る">
+      <div class="post-avatar">${renderAvatar(p.items, 'md')}</div>
+      <div class="post-name">${escapeHtml(p.nickname)}${p.mine ? '（自分）' : ''}</div>
+      <div class="post-meta">${escapeHtml(postTime(p))} ${escapeHtml(tempText)}${state.range === 'mine' ? `<br>${escapeHtml(p.region)}` : ''}</div>
+      ${p.comment ? `<p class="post-comment clamp">${escapeHtml(p.comment)}</p>` : ''}
+      <div class="post-actions">
+        ${likeButton(p)}
+        <span class="post-more">くわしく ›</span>
+      </div>
+    </article>`;
+}
+
+// 投稿の詳細モーダル
+function itemRows(raw) {
+  const a = normalizeItems(raw);
+  const row = (label, name, mat, color) => `
+    <li><span class="item-label">${label}</span>
+      <span class="swatch" style="background:${color}"></span>
+      <span>${escapeHtml(name)}${mat ? `<span class="muted">（${escapeHtml(mat)}）</span>` : ''}</span></li>`;
+  let html = '';
+  if (a.outer !== 'none') html += row('アウター', OUTERS[a.outer], MATERIALS[a.outerMat], a.outerColor);
+  html += row('トップス', TOPS[a.top], MATERIALS[a.topMat], a.topColor);
+  html += row('ボトムス', BOTTOMS[a.bottom], MATERIALS[a.bottomMat], a.bottomColor);
+  if (a.hat) html += row('小物', 'ニット帽', '', a.hatColor);
+  if (a.muffler) html += row('小物', 'マフラー', '', a.mufflerColor);
+  if (a.gloves) html += row('小物', '手袋', '', a.glovesColor);
+  html += row('靴', '靴', '', a.shoes);
+  return `<ul class="item-list">${html}</ul>`;
+}
+
+function openPost(id) {
+  const p = state.posts.get(id);
+  if (!p) return;
+  state.openPostId = id;
+  const tempText = (p.temp_max != null && p.temp_min != null) ? `この日の気温 ${p.temp_min}〜${p.temp_max}℃` : '';
+  $('post-detail').innerHTML = `
+    <div class="detail">
+      <div class="detail-avatar">${renderAvatar(p.items, 'lg')}</div>
+      <div class="detail-body">
+        <div class="post-name detail-name">${escapeHtml(p.nickname)}${p.mine ? '（自分）' : ''}</div>
+        <div class="post-meta">${escapeHtml(p.region)}・${escapeHtml(postTime(p))}</div>
+        ${tempText ? `<div class="post-meta">${escapeHtml(tempText)}</div>` : ''}
+        ${itemRows(p.items)}
+        ${p.comment ? `<p class="detail-comment">${escapeHtml(p.comment)}</p>` : ''}
+        <div class="detail-actions">
+          ${likeButton(p, true)}
+          ${p.mine ? `<button class="btn btn-ghost btn-sm del-btn-lg" data-del="${p.id}" type="button">この投稿を削除</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+  openModal('modal-post');
+}
+
+// いいねボタンの表示を一覧・詳細の両方で更新
+function refreshLike(id) {
+  const p = state.posts.get(id);
+  document.querySelectorAll(`[data-like="${id}"]`).forEach((btn) => {
+    const big = btn.classList.contains('like-btn-lg');
+    btn.outerHTML = likeButton(p, big);
+  });
+}
+
+async function toggleLike(id) {
+  const p = state.posts.get(id);
+  if (!p || p.mine || p.busy) return;
+  p.busy = true;
+
+  const { error } = p.liked
     ? await sb.from('likes').delete().eq('outfit_id', id).eq('user_id', state.user.id)
     : await sb.from('likes').insert({ outfit_id: id, user_id: state.user.id });
 
-  btn.disabled = false;
+  p.busy = false;
   if (error) { showToast(translateError(error)); return; }
-
-  count += liked ? -1 : 1;
-  btn.dataset.liked = String(!liked);
-  btn.dataset.count = String(count);
-  btn.classList.toggle('liked', !liked);
-  btn.setAttribute('aria-pressed', String(!liked));
-  btn.innerHTML = `${!liked ? '♥' : '♡'} <span>${count}</span>`;
+  p.liked = !p.liked;
+  p.likeCount += p.liked ? 1 : -1;
+  refreshLike(id);
 }
 
 async function deletePost(id) {
   if (!confirm('この投稿を削除しますか？')) return;
   const { error } = await sb.from('outfits').delete().eq('id', id).eq('user_id', state.user.id);
   if (error) { showToast(translateError(error)); return; }
+  closeModal('modal-post');
   showToast('削除しました');
   loadFeed();
 }
@@ -865,12 +944,20 @@ function init() {
     });
   });
 
-  // いいね・削除（イベント委譲）
-  $('feed').addEventListener('click', (e) => {
+  // いいね・削除・詳細を開く（一覧と詳細モーダルでイベント委譲）
+  const onPostClick = (e) => {
     const likeBtn = e.target.closest('[data-like]');
-    if (likeBtn && !likeBtn.disabled) { toggleLike(likeBtn); return; }
+    if (likeBtn) { if (!likeBtn.disabled) toggleLike(Number(likeBtn.dataset.like)); return; }
     const delBtn = e.target.closest('[data-del]');
-    if (delBtn) deletePost(Number(delBtn.dataset.del));
+    if (delBtn) { deletePost(Number(delBtn.dataset.del)); return; }
+    const card = e.target.closest('[data-open]');
+    if (card) openPost(Number(card.dataset.open));
+  };
+  $('feed').addEventListener('click', onPostClick);
+  $('post-detail').addEventListener('click', onPostClick);
+  $('feed').addEventListener('keydown', (e) => {
+    const card = e.target.closest('[data-open]');
+    if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPost(Number(card.dataset.open)); }
   });
 
   // 認証状態の監視（コールバック内で直接awaitしないよう setTimeout で逃がす）
